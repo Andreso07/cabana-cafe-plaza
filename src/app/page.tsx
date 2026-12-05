@@ -178,7 +178,10 @@ export default async function Inicio() {
           <Etiqueta tono="sol">🌿 Nuestros planes</Etiqueta>
           <h2 className="font-titulo mt-3 text-[32px] md:text-[42px] leading-[0.95] font-extrabold">Elige tu escapada</h2>
           <p className="mt-3 text-sm md:text-[15px] font-bold text-white/80">
-            Precios por la cabaña completa, no por persona. Pulsa un plan y te marcamos las próximas fechas libres en el calendario.
+            {/* Con cobro por persona, decir «no por persona» sería falso: se dice para cuántos es el precio. */}
+            {cfg.extraPorPersona > 0
+              ? `Precio de la cabaña completa para ${cfg.personasPrecioBase} personas; cada persona más suma ${pesos(cfg.extraPorPersona)} por noche. Pulsa un plan y te marcamos las próximas fechas libres.`
+              : "Precios por la cabaña completa, no por persona. Pulsa un plan y te marcamos las próximas fechas libres en el calendario."}
           </p>
         </div>
 
