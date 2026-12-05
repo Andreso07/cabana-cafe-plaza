@@ -118,6 +118,10 @@ export type Config = {
     puente: number;
   };
   personasPrecioBase: number; // hasta cuántas personas aplica el precio de `precios` (1 pareja = 2)
+  // Cobro por persona: lo que se suma POR NOCHE por cada persona por encima de `personasPrecioBase`
+  // (3 personas = base + 1×, 4 = base + 2×). Con 0 se usan los precios de grupo (`preciosGrupo`,
+  // el mismo valor para 3 que para 4). También se suma en fechas especiales y en puentes (por noche).
+  extraPorPersona: number;
   // Días de la semana cuya noche no se alquila (0 = domingo, 1 = lunes…), salvo que sea festivo.
   nochesCerradas: number[];
   porcentajeAnticipo: number;
@@ -192,6 +196,7 @@ export const CONFIG_INICIAL: Config = {
   // Los de la sección de planes: 2 parejas 250 / 300 / 450 mil por noche.
   preciosGrupo: { semana: 250_000, viernes: 350_000, finDeSemana: 450_000, puente: 500_000 },
   personasPrecioBase: 2,
+  extraPorPersona: 0,
   nochesCerradas: [1], // lunes, salvo festivo
   porcentajeAnticipo: 70,
   minNoches: 1,

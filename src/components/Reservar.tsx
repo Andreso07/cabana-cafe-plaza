@@ -251,7 +251,9 @@ export function Reservar({ conWompi, cfg }: { conWompi: boolean; cfg: ConfigRese
                 ))}
               </select>
               <span className="block text-xs font-semibold text-suave mt-1">
-                Hasta {cfg.personasPrecioBase} personas, precio de pareja; desde {cfg.personasPrecioBase + 1}, precio de grupo.
+                {cfg.extraPorPersona > 0
+                  ? `El precio es para ${cfg.personasPrecioBase} personas; cada persona más suma ${pesos(cfg.extraPorPersona)} por noche.`
+                  : `Hasta ${cfg.personasPrecioBase} personas, precio de pareja; desde ${cfg.personasPrecioBase + 1}, precio de grupo.`}
               </span>
             </label>
             <div className="text-sm">

@@ -11,6 +11,7 @@ export type ConfigPrecios = Pick<
   | "precios"
   | "preciosGrupo"
   | "personasPrecioBase"
+  | "extraPorPersona"
   | "nochesCerradas"
   | "porcentajeAnticipo"
   | "minNoches"
@@ -34,8 +35,17 @@ export function sabadoDePuente(fecha: Fecha): boolean {
 }
 
 /**
- * Tipo y precio de una noche. Con más de `personasPrecioBase` huéspedes se usa el precio
- * de grupo (las «2 parejas»).
+ * Recargo por noche por las personas que pasan de `personasPrecioBase`, si se cobra por persona
+ * (`extraPorPersona` > 0). `null` = no se cobra por persona: se usan los precios de grupo.
+ */
+export function recargoPorPersonas(cfg: Pick<ConfigPrecios, "personasPrecioBase" | "extraPorPersona">, huespedes: number): number | null {
+  if (!(cfg.extraPorPersona > 0)) return null;
+  return Math.max(0, huespedes - cfg.personasPrecioBase) * cfg.extraPorPersona;
+}
+
+/**
+ * Tipo y precio de una noche. Con más de `personasPrecioBase` huéspedes se suma el recargo por
+ * persona o, si no se cobra por persona, se usa el precio de grupo (las «2 parejas»).
  */
 export function tipoNoche(
   fecha: Fecha,
@@ -43,9 +53,16 @@ export function tipoNoche(
   huespedes = 1,
 ): { tipo: TipoNoche; precio: number; nombre?: string } {
   const grupo = huespedes > cfg.personasPrecioBase;
+  const recargo = recargoPorPersonas(cfg, huespedes);
   const especial = cfg.fechasEspeciales.find((e) => fecha >= e.desde && fecha <= e.hasta);
   if (especial) {
-    return { tipo: "especial", precio: grupo ? (especial.precioGrupo ?? especial.precio) : especial.precio, nombre: especial.nombre };
+    const precio =
+      recargo !== null ? especial.precio + recargo : grupo ? (especial.precioGrupo ?? especial.precio) : especial.precio;
+    return { tipo: "especial", precio, nombre: especial.nombre };
+  }
+  if (recargo !== null) {
+    const base = tipoNoche(fecha, { ...cfg, extraPorPersona: 0 }, 1);
+    return { ...base, precio: base.precio + recargo };
   }
   const tabla = grupo ? cfg.preciosGrupo : cfg.precios;
   const dia = diaSemana(fecha);
@@ -133,7 +150,12 @@ export function cotizar(
   // Puente: si la estadía incluye el sábado y el domingo de un fin de semana con lunes festivo,
   // esas dos noches cuestan juntas el precio de puente, repartido entre las dos. Una sola de
   // ellas, sin la otra, se cobra a su precio normal.
-  const precioPuente = huespedes > cfg.personasPrecioBase ? cfg.preciosGrupo.puente : cfg.precios.puente;
+  // Con cobro por persona, el recargo se suma en cada una de las DOS noches del puente.
+  const recargo = recargoPorPersonas(cfg, huespedes);
+  const precioPuente =
+    recargo !== null
+      ? cfg.precios.puente + 2 * recargo
+      : huespedes > cfg.personasPrecioBase ? cfg.preciosGrupo.puente : cfg.precios.puente;
   for (let i = 0; i + 1 < lista.length; i++) {
     const [sab, dom] = [lista[i], lista[i + 1]];
     if (!sabadoDePuente(sab.fecha) || sab.tipo === "especial" || dom.tipo === "especial") continue;

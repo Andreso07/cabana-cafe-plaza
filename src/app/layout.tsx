@@ -18,6 +18,7 @@ import { direccionesImagenes } from "@/lib/imagenesSitio";
 import { estiloPaleta } from "@/lib/paletas";
 import { esDemo } from "@/lib/demo";
 import { FranjaDemo } from "@/components/FranjaDemo";
+import { BotonWhatsappEncabezado } from "@/components/BotonWhatsappEncabezado";
 import "./globals.css";
 
 const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"], weight: ["400", "600", "700", "800"] });
@@ -91,16 +92,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                 </span>
               </span>
             </Link>
-            <a
-              href={whatsapp}
-              target="_blank"
-              rel="noopener"
-              className="boton-whatsapp palpito shrink-0 flex items-center gap-2 bg-[#15803d] text-white font-extrabold text-sm px-4 py-2.5 rounded-full"
-            >
-              <span aria-hidden>💬</span>
-              <span className="hidden sm:inline">WhatsApp {telefono}</span>
-              <span className="sm:hidden">WhatsApp</span>
-            </a>
+            <BotonWhatsappEncabezado enlace={whatsapp} telefono={telefono} />
           </div>
         </header>
 

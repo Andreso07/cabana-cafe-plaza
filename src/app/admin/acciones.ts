@@ -276,6 +276,7 @@ export async function guardarPrecios(form: FormData) {
         puente: numero(form, "grupoPuente", "Grupo, puente (las 2 noches)", 10_000, 10_000_000),
       },
       personasPrecioBase: numero(form, "personasPrecioBase", "Personas con precio de pareja", 1, 30),
+      extraPorPersona: numero(form, "extraPorPersona", "Cada persona adicional", 0, 1_000_000),
       nochesCerradas: form
         .getAll("nochesCerradas")
         .map(Number)

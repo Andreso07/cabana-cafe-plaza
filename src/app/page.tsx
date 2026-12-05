@@ -272,6 +272,7 @@ export default async function Inicio() {
               precios: cfg.precios,
               preciosGrupo: cfg.preciosGrupo,
               personasPrecioBase: cfg.personasPrecioBase,
+              extraPorPersona: cfg.extraPorPersona,
               nochesCerradas: cfg.nochesCerradas,
               porcentajeAnticipo: cfg.porcentajeAnticipo,
               minNoches: cfg.minNoches,

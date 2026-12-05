@@ -14,7 +14,12 @@ export function fichaDelAlojamiento(
   img: { logo: string; og: string } = { logo: "/logo.svg", og: "/vista-previa.jpg" },
 ) {
   const coords = coordenadasDe(cfg.mapsUrl);
-  const precios = [...Object.values(cfg.precios), ...Object.values(cfg.preciosGrupo)].filter((p) => p > 0);
+  // Rango de precios para Google: con cobro por persona, el más alto es la cabaña llena.
+  const extraMax = cfg.extraPorPersona > 0 ? Math.max(0, cfg.capacidad - cfg.personasPrecioBase) * cfg.extraPorPersona : 0;
+  const precios = (cfg.extraPorPersona > 0
+    ? [...Object.values(cfg.precios), ...Object.values(cfg.precios).map((p) => p + extraMax)]
+    : [...Object.values(cfg.precios), ...Object.values(cfg.preciosGrupo)]
+  ).filter((p) => p > 0);
   const pesos = (n: number) => `$${n.toLocaleString("es-CO")}`;
   const redes = Object.values(cfg.redes).filter(Boolean);
   return {

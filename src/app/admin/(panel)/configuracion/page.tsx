@@ -200,7 +200,20 @@ export default async function Configuracion({ searchParams }: PageProps<"/admin/
             required
             ayuda="Precio de las DOS noches, cuando el lunes es festivo. Una sola de ellas se cobra a precio normal."
           />
-          <p className="md:col-span-3 text-sm font-extrabold">Por noche, 2 parejas (desde {cfg.personasPrecioBase + 1} personas)</p>
+          <div className="md:col-span-3">
+            <Campo
+              nombre="extraPorPersona"
+              titulo={`Cada persona adicional, por noche (desde la persona ${cfg.personasPrecioBase + 1})`}
+              valor={cfg.extraPorPersona}
+              inputMode="numeric"
+              required
+              ayuda={`Se suma al precio de arriba en cada noche, también en fechas especiales y en cada noche del puente. Ej.: con 50.000, ${cfg.personasPrecioBase + 1} personas pagan el precio + 50.000 y ${cfg.personasPrecioBase + 2}, el precio + 100.000. Con 0 se usan los precios de grupo de abajo.`}
+            />
+          </div>
+          <p className="md:col-span-3 text-sm font-extrabold">
+            Por noche, 2 parejas (desde {cfg.personasPrecioBase + 1} personas)
+            {cfg.extraPorPersona > 0 && <span className="font-semibold text-suave"> — no se usan mientras cobres por persona</span>}
+          </p>
           <Campo nombre="grupoSemana" titulo="Entre semana (martes a jueves)" valor={cfg.preciosGrupo.semana} inputMode="numeric" required />
           <Campo nombre="grupoViernes" titulo="Viernes" valor={cfg.preciosGrupo.viernes} inputMode="numeric" required />
           <Campo nombre="grupoFinDeSemana" titulo="Sábado y domingo" valor={cfg.preciosGrupo.finDeSemana} inputMode="numeric" required />
@@ -246,9 +259,19 @@ export default async function Configuracion({ searchParams }: PageProps<"/admin/
         ayuda="Las tarjetas de la sección «Planes» de la web. Son la vitrina: lo que se cobra al reservar sale del precio de cada noche, así que mantén los dos de acuerdo."
       >
         <p className="text-xs font-bold text-suave mb-4">
-          Lo que cobra la web por noche hoy: entre semana {pesos(semana)} pareja / {pesos(cfg.preciosGrupo.semana)} grupo · viernes{" "}
-          {pesos(viernes)} / {pesos(cfg.preciosGrupo.viernes)} · sábado y domingo {pesos(finDeSemana)} /{" "}
-          {pesos(cfg.preciosGrupo.finDeSemana)} · puente (las 2 noches) {pesos(cfg.precios.puente)} / {pesos(cfg.preciosGrupo.puente)}.
+          {cfg.extraPorPersona > 0 ? (
+            <>
+              Lo que cobra la web por noche hoy, para {cfg.personasPrecioBase} personas: entre semana {pesos(semana)} · viernes {pesos(viernes)} ·
+              sábado y domingo {pesos(finDeSemana)} · puente (las 2 noches) {pesos(cfg.precios.puente)}. Cada persona más suma{" "}
+              {pesos(cfg.extraPorPersona)} por noche.
+            </>
+          ) : (
+            <>
+              Lo que cobra la web por noche hoy: entre semana {pesos(semana)} pareja / {pesos(cfg.preciosGrupo.semana)} grupo · viernes{" "}
+              {pesos(viernes)} / {pesos(cfg.preciosGrupo.viernes)} · sábado y domingo {pesos(finDeSemana)} /{" "}
+              {pesos(cfg.preciosGrupo.finDeSemana)} · puente (las 2 noches) {pesos(cfg.precios.puente)} / {pesos(cfg.preciosGrupo.puente)}.
+            </>
+          )}
         </p>
         <form action={guardarPlanes} className="space-y-4">
           <input type="hidden" name="totalPlanes" value={tarjetasPlanes.length} />
