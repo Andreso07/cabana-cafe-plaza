@@ -177,9 +177,20 @@ export function Calendario({ hoy, ultimoDia, ocupadas, entrada, salida, cfg, foc
         >
           ‹
         </button>
-        <p className="text-xs font-extrabold bg-white border border-black/5 rounded-full px-3 py-1.5">
-          {!entrada ? "Elige el día de llegada" : !salida ? "Ahora elige el día de salida" : "Fechas elegidas"}
-        </p>
+        {/* En Clarity la gente bajaba por la página sin tocar el calendario: el aviso se ve como un
+            botón naranja que salta (igual que «El más elegido») hasta que las dos fechas están puestas. */}
+        {entrada && salida ? (
+          <p className="whitespace-nowrap text-[13px] font-black rounded-full px-4 py-2 bg-libre text-libre-texto border border-black/5">
+            ✅ Fechas elegidas
+          </p>
+        ) : (
+          <p
+            key={entrada ? "salida" : "llegada"}
+            className="insignia-salta whitespace-nowrap text-[13px] font-black rounded-full px-4 py-2 bg-teja text-white shadow-[0_3px_0_var(--teja-oscura)]"
+          >
+            👇 {!entrada ? "Toca el día de llegada" : "Ahora toca el día de salida"}
+          </p>
+        )}
         <button
           type="button"
           onClick={() => setDesplazamiento((d) => Math.min(maxDesplazamiento, d + 1))}
