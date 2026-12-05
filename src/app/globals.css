@@ -61,6 +61,14 @@ body {
 .boton-goma:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--teja-oscura); }
 .boton-goma:disabled { transform: none; box-shadow: 0 6px 0 var(--teja-oscura); }
 
+/* Botón secundario «de goma»: crema con borde naranja y sombra naranja que se hunde al pulsar */
+.boton-suave {
+  box-shadow: 0 4px 0 var(--teja);
+  transition: transform 0.12s, box-shadow 0.12s, background-color 0.12s;
+}
+.boton-suave:hover { transform: translateY(1px); box-shadow: 0 3px 0 var(--teja); }
+.boton-suave:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--teja); }
+
 .boton-whatsapp {
   box-shadow: 0 4px 0 #0f5a2b;
   transition: transform 0.12s, box-shadow 0.12s;
@@ -68,7 +76,7 @@ body {
 .boton-whatsapp:active { transform: translateY(2px); box-shadow: 0 2px 0 #0f5a2b; }
 
 @media (prefers-reduced-motion: reduce) {
-  .boton-goma, .boton-whatsapp { transition: none; }
+  .boton-goma, .boton-suave, .boton-whatsapp { transition: none; }
 }
 
 /* ---------- Movimiento ----------

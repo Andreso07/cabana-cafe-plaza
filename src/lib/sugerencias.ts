@@ -31,11 +31,15 @@ export function sugerenciaDe(plan: { id: string; sugerir?: string }): Sugerencia
 /** Si la noche `f` sirve como inicio de ese tipo de plan, cuántas noches abarca; si no, 0. */
 function noches(tipo: Sugerencia, f: Fecha): number {
   const dia = diaSemana(f);
+  // Un festivo o una víspera de festivo se cobra como fin de semana: el botón de un plan de entre
+  // semana o de viernes no puede sugerirla, o el cliente vería en la tarjeta un precio y pagaría otro
+  // (pasó con el martes 8 de diciembre, festivo, desde «Escapada entre semana»).
+  const festivoOVispera = esFestivo(f) || esFestivo(sumarDias(f, 1));
   switch (tipo) {
-    case "martes": // cualquier noche de martes a jueves
-      return dia >= 2 && dia <= 4 ? 1 : 0;
+    case "martes": // cualquier noche de martes a jueves que no sea festivo ni víspera
+      return dia >= 2 && dia <= 4 && !festivoOVispera ? 1 : 0;
     case "viernes":
-      return dia === 5 ? 1 : 0;
+      return dia === 5 && !festivoOVispera ? 1 : 0;
     case "sabado":
       return dia === 6 ? 1 : 0;
     case "domingo":

@@ -55,8 +55,12 @@ export function BotonPlan({
         if (estadia) elegirDesdePlan(estadia.entrada, estadia.salida);
         document.getElementById("reservar")?.scrollIntoView({ behavior: "smooth", block: "start" });
       }}
-      className={`mt-6 block w-full text-center rounded-full py-3 font-extrabold text-sm border-2 ${
-        destacado ? "boton-goma bg-teja text-white border-teja" : "bg-crema border-black/5 text-tinta/70 hover:border-teja/40"
+      // El destacado va relleno; los demás, crema con borde y sombra naranja (un botón en relieve que
+      // se hunde al tocarlo), para que se note que se pueden presionar.
+      className={`mt-6 block w-full text-center rounded-full py-3 font-extrabold text-sm ${
+        destacado
+          ? "boton-goma border-2 bg-teja text-white border-teja"
+          : "boton-suave border-2 border-teja bg-crema text-teja-oscura hover:bg-white"
       }`}
     >
       {texto}
