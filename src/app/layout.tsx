@@ -65,7 +65,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           .then((g) => ({ texto: promo.regaloTexto || "una noche de regalo", total: promo.regalos ?? 0, quedan: Math.max(0, (promo.regalos ?? 0) - g.length) }))
           .catch(() => null)
       : null;
-  const telefono = cfg.whatsapp.replace(/^57/, "").replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3");
   return (
     <html lang="es" className={`${nunito.variable} ${baloo.variable} h-full antialiased`} style={estiloPaleta(cfg.paleta)}>
       <body className="min-h-full flex flex-col font-sans overflow-x-hidden">
@@ -92,7 +91,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                 </span>
               </span>
             </Link>
-            <BotonWhatsappEncabezado enlace={whatsapp} telefono={telefono} />
+            <BotonWhatsappEncabezado enlace={whatsapp} />
           </div>
         </header>
 
