@@ -28,6 +28,7 @@ export async function POST(req: Request) {
 
   const { entrada, salida } = body;
   const huespedes = Number(body.huespedes);
+  const bebes = body.bebes === undefined ? 0 : Number(body.bebes);
   const nombre = texto(body.nombre, 100);
   const documento = texto(body.documento, 20).replace(/[^0-9A-Za-z]/g, "");
   const email = texto(body.email, 120).toLowerCase();
@@ -45,6 +46,9 @@ export async function POST(req: Request) {
   }
   if (!Number.isInteger(huespedes) || huespedes < 1 || huespedes > cfg.capacidad) {
     errores.push(`El número de huéspedes debe estar entre 1 y ${cfg.capacidad}`);
+  }
+  if (!Number.isInteger(bebes) || bebes < 0 || bebes > LIMITES.bebesMaximo) {
+    errores.push(`Los bebés menores de 2 años deben ser entre 0 y ${LIMITES.bebesMaximo}`);
   }
   if (nombre.length < 3) errores.push("Escribe tu nombre completo");
   if (documento.length < 5) errores.push("Escribe tu número de documento");
@@ -115,6 +119,7 @@ export async function POST(req: Request) {
         entrada: entrada as string,
         salida: salida as string,
         huespedes,
+        bebes,
         nombre,
         documento,
         email,

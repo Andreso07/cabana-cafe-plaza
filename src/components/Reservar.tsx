@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { LIMITES } from "@/config/cabana";
+import { LIMITES, textoHuespedes } from "@/config/cabana";
 import { formatoLargo, hoyEnColombia, sumarDias } from "@/lib/fechas";
 import {
   cotizar,
@@ -48,6 +48,8 @@ export function Reservar({ conWompi, cfg }: { conWompi: boolean; cfg: ConfigRese
   // Disponibilidad y fechas elegidas viven en <ProveedorReserva>: los planes también las usan.
   const { disp, ocupadas, errorCarga, cargar, entrada, salida, elegir, elegirDesdePlan, foco } = useReserva();
   const [huespedes, setHuespedes] = useState(2);
+  // Menores de 2 años: no pagan ni cuentan en la capacidad; se registran para saber que vienen.
+  const [bebes, setBebes] = useState(0);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [avisoEnlace, setAvisoEnlace] = useState<string | null>(null);
@@ -128,7 +130,7 @@ export function Reservar({ conWompi, cfg }: { conWompi: boolean; cfg: ConfigRese
     const texto = [
       `¿Nos vamos? 🏡☕ ${cfg.nombre}, en ${cfg.lugar}`,
       `📅 Del ${formatoLargo(entrada)} al ${formatoLargo(salida)} (${noches} ${noches === 1 ? "noche" : "noches"})`,
-      `👥 ${huespedes} ${huespedes === 1 ? "persona" : "personas"} · ${pesos(cot.total)} en total`,
+      `👥 ${textoHuespedes(huespedes, bebes)} · ${pesos(cot.total)} en total`,
       `Mira las fechas aquí: ${enlace}`,
     ].join("\n");
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
@@ -155,6 +157,7 @@ export function Reservar({ conWompi, cfg }: { conWompi: boolean; cfg: ConfigRese
           entrada,
           salida,
           huespedes,
+          bebes,
           ...(codigo ? { codigo: codigo.codigo } : {}),
           nombre: f.get("nombre"),
           documento: f.get("documento"),
@@ -274,8 +277,19 @@ export function Reservar({ conWompi, cfg }: { conWompi: boolean; cfg: ConfigRese
               <span className="block text-xs font-semibold text-suave mt-1">
                 {cfg.extraPorPersona > 0
                   ? `El precio es para ${cfg.personasPrecioBase} personas; cada persona más suma ${pesos(cfg.extraPorPersona)} por noche.`
-                  : `Hasta ${cfg.personasPrecioBase} personas, precio de pareja; desde ${cfg.personasPrecioBase + 1}, precio de grupo.`}
+                  : `Hasta ${cfg.personasPrecioBase} personas, precio de pareja; desde ${cfg.personasPrecioBase + 1}, precio de grupo.`}{" "}
+                Los bebés menores de 2 años no pagan (ni incluyen desayuno).
               </span>
+            </label>
+            <label className="text-sm font-bold">
+              Bebés menores de 2 años <span className="font-semibold text-suave">(no pagan ni incluyen desayuno)</span>
+              <select name="bebes" className={campo} value={bebes} onChange={(e) => setBebes(Number(e.target.value))}>
+                {Array.from({ length: LIMITES.bebesMaximo + 1 }, (_, i) => (
+                  <option key={i} value={i}>
+                    {i === 0 ? "Ninguno" : `${i} ${i === 1 ? "bebé" : "bebés"}`}
+                  </option>
+                ))}
+              </select>
             </label>
             <div className="text-sm">
               {!abrirCodigo ? (

@@ -110,6 +110,8 @@ alter table reservas add column if not exists nota_admin text;
 -- Horario acordado en una reserva del panel ("HH:MM"); vacío = el horario general de la web.
 alter table reservas add column if not exists hora_llegada text;
 alter table reservas add column if not exists hora_salida text;
+-- Bebés menores de 2 años: no pagan el adicional por persona ni cuentan en `huespedes`.
+alter table reservas add column if not exists bebes smallint not null default 0;
 
 -- Fotos que comparten los huéspedes desde /fotos. Quedan «pendiente» hasta que el dueño las apruebe.
 -- La imagen va en la base (bytea) para no depender de otra cuenta ni de otra llave: el navegador la

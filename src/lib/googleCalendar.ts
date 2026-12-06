@@ -6,6 +6,7 @@
 // No se escribe evento por evento: se compara lo que debería haber (reservas activas y
 // bloqueos) con lo que la web dejó en el calendario, y se corrige la diferencia. Así una
 // reserva que expira sin pagar, o una llamada que falló, se arregla en la siguiente pasada.
+import { textoHuespedes } from "@/config/cabana";
 import { createSign } from "node:crypto";
 import { after } from "next/server";
 import { hoyEnColombia, sumarDias } from "./fechas";
@@ -111,7 +112,7 @@ function deReserva(r: Reserva): Evento {
     id: `${PREFIJO_ID}0${hex(r.codigo)}`,
     summary: `${confirmada ? "✅ Reservada" : "⏳ Apartada sin pago"} · ${r.nombre} · ${r.codigo}`,
     description: [
-      `${r.huespedes} personas · Tel. ${r.telefono}`,
+      `${textoHuespedes(r.huespedes, r.bebes)} · Tel. ${r.telefono}`,
       `Total ${r.total.toLocaleString("es-CO")} · anticipo ${r.anticipo.toLocaleString("es-CO")}`,
       confirmada ? "Pago confirmado." : "Aún sin confirmar el pago: si no se paga a tiempo, la web libera las fechas.",
       "Creado por la web de reservas: no lo edites aquí, usa el panel.",

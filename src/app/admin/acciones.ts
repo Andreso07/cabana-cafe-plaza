@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { bloqueado, registrarIntento } from "@/lib/limite";
-import type { Descuento, Plan, Servicio } from "@/config/cabana";
+import { LIMITES, type Descuento, type Plan, type Servicio } from "@/config/cabana";
 import { leerDiaMes } from "@/lib/temporada";
 import { esDemo, restablecerDemo } from "@/lib/demo";
 import { PALETAS } from "@/lib/paletas";
@@ -185,6 +185,7 @@ async function leerReservaDelFormulario(form: FormData, entradaAnterior?: string
     nota: texto(form, "nota", 200),
     horaLlegada: leerHora(form, "horaLlegada", "Hora de llegada"),
     horaSalida: leerHora(form, "horaSalida", "Hora de salida"),
+    bebes: texto(form, "bebes", 2) ? numero(form, "bebes", "Bebés menores de 2 años", 0, LIMITES.bebesMaximo) : 0,
   };
 }
 
@@ -207,7 +208,7 @@ export async function nuevaReservaManual(form: FormData) {
   const volver = (q: string) => redirect(`/admin?${q}#manual`);
   let codigo = "";
   try {
-    const { datos, precio, nota, horaLlegada, horaSalida } = await leerReservaDelFormulario(form);
+    const { datos, precio, nota, horaLlegada, horaSalida, bebes } = await leerReservaDelFormulario(form);
     const r = await crearReservaManual(
       { ...datos, descuento: precio.descuento, descuentoNombre: nombreDescuentoManual(precio.porcentaje) },
       {
@@ -217,6 +218,7 @@ export async function nuevaReservaManual(form: FormData) {
         nota,
         horaLlegada,
         horaSalida,
+        bebes,
       },
     );
     codigo = r.codigo;
@@ -243,14 +245,14 @@ export async function editarReservaPanel(form: FormData) {
   try {
     const antes = await obtenerReserva(codigo);
     if (!antes || (antes.estado !== "pendiente" && antes.estado !== "confirmada")) throw new ReservaNoEditable();
-    const { datos, precio, nota, horaLlegada, horaSalida } = await leerReservaDelFormulario(form, antes.entrada);
+    const { datos, precio, nota, horaLlegada, horaSalida, bebes } = await leerReservaDelFormulario(form, antes.entrada);
     // Si el descuento quedó igual, conserva su nombre (p. ej. la promoción con la que se reservó en la web).
     const descuentoNombre =
       precio.descuento === antes.descuento && antes.descuentoNombre ? antes.descuentoNombre : nombreDescuentoManual(precio.porcentaje);
     await editarReserva(
       codigo,
       { ...datos, descuento: precio.descuento, descuentoNombre },
-      { horasApartado: texto(form, "horas", 5) ? numero(form, "horas", "Horas para pagar", 1, 720) : null, nota, horaLlegada, horaSalida },
+      { horasApartado: texto(form, "horas", 5) ? numero(form, "horas", "Horas para pagar", 1, 720) : null, nota, horaLlegada, horaSalida, bebes },
     );
   } catch (e) {
     if (e instanceof Invalido) volverAlFormulario(e.message);

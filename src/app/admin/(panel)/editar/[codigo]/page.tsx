@@ -59,6 +59,7 @@ export default async function EditarReserva({ params, searchParams }: PageProps<
             anticipo: r.anticipo,
             horaLlegada: r.horaLlegada,
             horaSalida: r.horaSalida,
+            bebes: r.bebes ?? 0,
             nota: r.notaAdmin && r.notaAdmin !== "Reserva manual" ? r.notaAdmin : "",
           }}
         />

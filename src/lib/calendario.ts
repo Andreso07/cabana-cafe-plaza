@@ -4,6 +4,7 @@
 //    anota las reservas. Cada evento ocupa sus noches en la web.
 //  - Salida: un enlace .ics con las reservas y bloqueos de la web, que Google Calendar
 //    agrega con «Desde URL». Google lo vuelve a leer cada varias horas (eso lo decide Google).
+import { textoHuespedes } from "@/config/cabana";
 import { leerConfig } from "./config";
 import { hoyEnColombia, sumarDias, type Fecha } from "./fechas";
 import type { Bloqueo, Reserva } from "./store";
@@ -242,7 +243,7 @@ export function generarIcs(nombre: string, reservas: Reserva[], bloqueos: Bloque
         r.entrada,
         r.salida,
         `${r.estado === "confirmada" ? "Reservada" : "Apartada sin pago"} · ${r.nombre} · ${r.codigo}`,
-        `${r.huespedes} personas. Tel. ${r.telefono}. Total ${r.total}, anticipo ${r.anticipo}.` +
+        `${textoHuespedes(r.huespedes, r.bebes)}. Tel. ${r.telefono}. Total ${r.total}, anticipo ${r.anticipo}.` +
           (r.estado === "pendiente" ? " Si no paga a tiempo, las fechas se liberan solas." : ""),
       ),
     ),

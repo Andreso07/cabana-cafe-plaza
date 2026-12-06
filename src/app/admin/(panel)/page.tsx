@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { BotonConfirmar } from "@/components/BotonConfirmar";
 import { FormReservaManual } from "@/components/FormReservaManual";
 import { horarioDe } from "@/lib/reservaManual";
-import type { Config } from "@/config/cabana";
+import { textoHuespedes, type Config } from "@/config/cabana";
 import { esAdmin } from "@/lib/admin";
 import { leerConfig } from "@/lib/config";
 import { diasEntre, formatoLargo, hoyEnColombia, sumarDias } from "@/lib/fechas";
@@ -115,7 +115,7 @@ function ProximasLlegadas({ reservas, hoy, dias, cfg }: { reservas: Reserva[]; h
                   return (
                     <li key={r.codigo} className="text-sm">
                       <p className="font-bold">
-                        {r.nombre} · {r.huespedes} pers. · {n} {n === 1 ? "noche" : "noches"}
+                        {r.nombre} · {textoHuespedes(r.huespedes, r.bebes, true)} · {n} {n === 1 ? "noche" : "noches"}
                         {r.estado === "pendiente" && <span className={`${boton} ml-2 ${ETIQUETA.pendiente}`}>sin pagar</span>}
                       </p>
                       <p className="text-xs font-semibold text-suave">
@@ -276,7 +276,7 @@ export default async function Panel({ searchParams }: PageProps<"/admin">) {
                       <span className="block text-xs text-suave">{n} {n === 1 ? "noche" : "noches"}{enCasa && " · 🏡 hospedados"}</span>
                     </td>
                     <td className="py-3 px-3">
-                      <span className="font-bold">{r.nombre}</span> · {r.huespedes} pers.
+                      <span className="font-bold">{r.nombre}</span> · {textoHuespedes(r.huespedes, r.bebes, true)}
                       {(r.documento || r.email) && (
                         <span className="block text-xs text-suave">{[r.documento && `CC ${r.documento}`, r.email].filter(Boolean).join(" · ")}</span>
                       )}

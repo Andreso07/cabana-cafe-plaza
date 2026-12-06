@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { LIMITES, textoHuespedes } from "@/config/cabana";
 import { diasEntre, esFechaValida, formatoLargo } from "@/lib/fechas";
 import { cotizar, pesos, type ConfigPrecios } from "@/lib/precios";
 import { DESCUENTO_MANUAL_MAX, horaBonita, precioManual, type PrecioManual } from "@/lib/reservaManual";
@@ -32,6 +33,7 @@ type Resumen = {
   nota: string;
   horaLlegada: string;
   horaSalida: string;
+  bebes: number;
 };
 
 /**
@@ -56,6 +58,7 @@ export type ReservaAEditar = {
   nota: string;
   horaLlegada?: string;
   horaSalida?: string;
+  bebes?: number;
 };
 
 export function FormReservaManual({
@@ -123,6 +126,7 @@ export function FormReservaManual({
       nota: t("nota"),
       horaLlegada: t("horaLlegada") ? horaBonita(t("horaLlegada")) : horario.checkIn,
       horaSalida: t("horaSalida") ? horaBonita(t("horaSalida")) : horario.checkOut,
+      bebes: Number(t("bebes")) || 0,
     });
     dialogo.current?.showModal();
   }
@@ -140,6 +144,11 @@ export function FormReservaManual({
       <label className="text-sm font-bold">Hora de llegada <span className="text-suave font-semibold">(vacío = {horario.checkIn})</span><br /><input type="time" name="horaLlegada" defaultValue={editar?.horaLlegada} className={`${campo} w-full`} /></label>
       <label className="text-sm font-bold">Hora de salida <span className="text-suave font-semibold">(vacío = {horario.checkOut})</span><br /><input type="time" name="horaSalida" defaultValue={editar?.horaSalida} className={`${campo} w-full`} /></label>
       <label className="text-sm font-bold">Personas<br /><input type="number" name="huespedes" required min={1} max={capacidad} value={huespedes} onChange={(e) => setHuespedes(e.target.value)} className={`${campo} w-full`} /></label>
+      <label className="text-sm font-bold">Bebés <span className="text-suave font-semibold">(menores de 2 años, no pagan ni desayunan)</span><br />
+        <select name="bebes" defaultValue={editar?.bebes ?? 0} className={`${campo} w-full`}>
+          {Array.from({ length: LIMITES.bebesMaximo + 1 }, (_, i) => <option key={i} value={i}>{i === 0 ? "Ninguno" : i}</option>)}
+        </select>
+      </label>
       <label className="text-sm font-bold">Nombre<br /><input name="nombre" required minLength={3} defaultValue={editar?.nombre} className={`${campo} w-full`} /></label>
       <label className="text-sm font-bold">Celular<br /><input name="telefono" required inputMode="tel" placeholder="3001234567" defaultValue={editar?.telefono} className={`${campo} w-full`} /></label>
       <label className="text-sm font-bold">Cédula <span className="text-suave font-semibold">(opcional)</span><br /><input name="documento" inputMode="numeric" defaultValue={editar?.documento} className={`${campo} w-full`} /></label>
@@ -192,7 +201,7 @@ export function FormReservaManual({
               <dt className="font-bold text-suave">Llega</dt><dd className="font-semibold">{formatoLargo(resumen.entrada)} · {resumen.horaLlegada}</dd>
               <dt className="font-bold text-suave">Sale</dt><dd className="font-semibold">{formatoLargo(resumen.salida)} · {resumen.horaSalida}</dd>
               <dt className="font-bold text-suave">Noches</dt><dd className="font-semibold">{resumen.noches}</dd>
-              <dt className="font-bold text-suave">Personas</dt><dd className="font-semibold">{resumen.huespedes}</dd>
+              <dt className="font-bold text-suave">Personas</dt><dd className="font-semibold">{textoHuespedes(resumen.huespedes, resumen.bebes)}</dd>
               <dt className="font-bold text-suave">Nombre</dt><dd className="font-semibold">{resumen.nombre}</dd>
               <dt className="font-bold text-suave">Celular</dt><dd className="font-semibold">{resumen.telefono}</dd>
               {resumen.documento && (<><dt className="font-bold text-suave">Cédula</dt><dd className="font-semibold">{resumen.documento}</dd></>)}

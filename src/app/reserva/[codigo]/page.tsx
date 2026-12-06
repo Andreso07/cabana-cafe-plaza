@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
+import { textoHuespedes } from "@/config/cabana";
 import { leerConfig } from "@/lib/config";
 import { formatoLargo } from "@/lib/fechas";
 import { pesos } from "@/lib/precios";
@@ -50,7 +51,7 @@ export default async function PaginaReserva({ params }: PageProps<"/reserva/[cod
   const whatsapp = `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(
     `Hola, tengo la reserva ${r.codigo} en ${cfg.nombre}, ${fechas}, a nombre de ${r.nombre}.`,
   )}`;
-  const mensajeComprobante = `Hola, soy ${r.nombre}. Te envío el comprobante de la reserva ${r.codigo} (${fechas}, ${r.huespedes} personas) por ${pesos(r.anticipo)}${
+  const mensajeComprobante = `Hola, soy ${r.nombre}. Te envío el comprobante de la reserva ${r.codigo} (${fechas}, ${textoHuespedes(r.huespedes, r.bebes)}) por ${pesos(r.anticipo)}${
     r.pagoReportado ? ` (comprobante ${r.pagoReportado.referencia})` : ""
   }${
     cfg.requisitos ? ` y ${cfg.requisitos.charAt(0).toLowerCase()}${cfg.requisitos.slice(1).replace(/\.$/, "")}` : ""
@@ -94,7 +95,9 @@ export default async function PaginaReserva({ params }: PageProps<"/reserva/[cod
       <div className="mt-6 rounded-[24px] border-[3px] border-black/5 bg-white p-5 space-y-1 text-sm font-semibold">
         <p><span className="text-suave">Llegada:</span> {formatoLargo(r.entrada)} {r.horaLlegada ? "a las" : "desde las"} {horarioDe(r, cfg).llegada}</p>
         <p><span className="text-suave">Salida:</span> {formatoLargo(r.salida)} {r.horaSalida ? "a las" : "hasta las"} {horarioDe(r, cfg).salida}</p>
-        <p><span className="text-suave">Huéspedes:</span> {r.huespedes}</p>
+        <p><span className="text-suave">Huéspedes:</span> {textoHuespedes(r.huespedes, r.bebes)}
+          {(r.bebes ?? 0) > 0 && <span className="text-suave"> (los bebés no pagan ni incluyen desayuno)</span>}
+        </p>
         <p><span className="text-suave">A nombre de:</span> {r.nombre}</p>
         <hr className="border-linea my-2" />
         {r.descuento > 0 && (

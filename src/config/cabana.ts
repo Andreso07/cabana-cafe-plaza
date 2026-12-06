@@ -7,7 +7,16 @@
 export const LIMITES = {
   diasMaximosAdelante: 365, // hasta cuándo se puede reservar
   minutosApartadoWompi: 30, // con pago en línea el pago es inmediato
+  // Bebés menores de 2 años: no pagan el adicional por persona ni cuentan en la capacidad (duermen
+  // con sus papás). Se registran aparte para saber que vienen.
+  bebesMaximo: 2,
 };
+
+/** «3 personas + 1 bebé», para la reserva, el panel y los mensajes. */
+export function textoHuespedes(huespedes: number, bebes = 0, corto = false): string {
+  const p = corto ? `${huespedes} pers.` : `${huespedes} ${huespedes === 1 ? "persona" : "personas"}`;
+  return bebes > 0 ? `${p} + ${bebes} ${bebes === 1 ? "bebé" : "bebés"}` : p;
+}
 
 export type Servicio ={ icono: string; titulo: string; detalle: string };
 
