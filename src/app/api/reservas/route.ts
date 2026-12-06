@@ -85,8 +85,13 @@ export async function POST(req: Request) {
 
   // El precio lo calcula el servidor con la configuración vigente, nunca el navegador.
   const cot = cotizar(entrada as string, salida as string, cfg, huespedes, codigo);
-  if (cot.noches.some((n) => nocheCerrada(n.fecha, cfg))) {
-    return NextResponse.json({ error: "Los lunes no hay servicio, salvo que sean festivos. Elige otras fechas." }, { status: 400 });
+  // Un lunes sin servicio no puede ser el día de llegada; como noche del medio (llegar el domingo y
+  // salir el martes) sí se permite.
+  if (cot.noches.length > 0 && nocheCerrada(cot.noches[0].fecha, cfg)) {
+    return NextResponse.json(
+      { error: "Los lunes no se puede llegar, salvo que sean festivos. Si llegas el domingo, sí puedes quedarte esa noche." },
+      { status: 400 },
+    );
   }
   if (cot.noches.length < cot.minNoches) {
     return NextResponse.json(

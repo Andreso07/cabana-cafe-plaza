@@ -108,12 +108,15 @@ export function Calendario({ hoy, ultimoDia, ocupadas, entrada, salida, cfg, foc
 
   const maxDesplazamiento = 11;
 
-  // Una noche no se puede tomar si está reservada o si ese día no hay servicio (los lunes).
+  // Una noche sin servicio (los lunes) no puede ser la de LLEGADA, pero sí una del medio: quien
+  // llegó el domingo puede quedarse el lunes. Una noche reservada no se puede tomar nunca.
   const cerrada = (f: Fecha) => !ocupadas.has(f) && nocheCerrada(f, cfg);
   const noDisponible = (f: Fecha) => ocupadas.has(f) || nocheCerrada(f, cfg);
 
   function nochesLibres(desde: Fecha, hasta: Fecha) {
-    for (let f = desde; f < hasta; f = sumarDias(f, 1)) if (noDisponible(f)) return false;
+    for (let f = desde; f < hasta; f = sumarDias(f, 1)) {
+      if (ocupadas.has(f) || (f === desde && nocheCerrada(f, cfg))) return false;
+    }
     return true;
   }
 
@@ -123,7 +126,11 @@ export function Calendario({ hoy, ultimoDia, ocupadas, entrada, salida, cfg, foc
     // alargar la estadía (martes→miércoles y luego tocar el jueves) sin empezar de nuevo.
     if (!entrada || f <= entrada) {
       if (noDisponible(f)) {
-        setAviso(cerrada(f) ? "Los lunes no hay servicio, salvo festivos. Ese día sí puedes salir." : "Esa noche ya está ocupada.");
+        setAviso(
+          cerrada(f)
+            ? "Los lunes no se puede llegar, salvo festivos. Si llegas el domingo, sí puedes quedarte esa noche."
+            : "Esa noche ya está ocupada.",
+        );
         return;
       }
       onCambio(f, null);
@@ -320,7 +327,7 @@ export function Calendario({ hoy, ultimoDia, ocupadas, entrada, salida, cfg, foc
         <span className="flex items-center gap-1"><span className="size-3 rounded bg-libre border border-libre-borde" /> Disponible</span>
         <span className="flex items-center gap-1"><span className="size-3 rounded bg-ocupado border border-ocupado-borde" /> Reservado</span>
         {cfg.nochesCerradas.length > 0 && (
-          <span className="flex items-center gap-1"><span className="size-3 rounded bg-black/[0.08]" /> Sin servicio (lunes, salvo festivos)</span>
+          <span className="flex items-center gap-1"><span className="size-3 rounded bg-black/[0.08]" /> Lunes: no se llega (sí se queda)</span>
         )}
         <span className="flex items-center gap-1"><span className="size-3 rounded bg-teja" /> Llegada</span>
         <span className="flex items-center gap-1"><span className="size-3 rounded bg-sol/30 border border-sol" /> Noches</span>

@@ -71,7 +71,8 @@ export function proximaEstadia(
     let libre = true;
     for (let i = 0; i < n && libre; i++) {
       const noche = sumarDias(f, i);
-      if (ocupadas.has(noche) || nocheCerrada(noche, cfg) || noche > ultimoDia) libre = false;
+      // Un lunes sin servicio solo impide llegar ese día (la primera noche), no quedarse.
+      if (ocupadas.has(noche) || (i === 0 && nocheCerrada(noche, cfg)) || noche > ultimoDia) libre = false;
     }
     if (libre) return { entrada: f, salida: sumarDias(f, n) };
   }

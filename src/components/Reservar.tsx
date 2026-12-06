@@ -99,7 +99,8 @@ export function Reservar({ conWompi, cfg }: { conWompi: boolean; cfg: ConfigRese
     if (!f) return;
     let libres = f.llegada >= disp.hoy && Date.parse(f.salida) - Date.parse(f.llegada) <= 30 * 86_400_000;
     for (let d = f.llegada; libres && d < f.salida; d = sumarDias(d, 1)) {
-      if (ocupadas.has(d) || nocheCerrada(d, cfg)) libres = false;
+      // Un lunes sin servicio solo impide LLEGAR ese día; como noche del medio sí vale.
+      if (ocupadas.has(d) || (d === f.llegada && nocheCerrada(d, cfg))) libres = false;
     }
     if (libres) {
       elegirDesdePlan(f.llegada, f.salida);
