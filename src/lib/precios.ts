@@ -83,7 +83,8 @@ export type Cotizacion = {
   noches: { fecha: Fecha; precio: number; tipo: TipoNoche; nombre?: string }[];
   subtotal: number;
   /** `codigo` está puesto cuando el descuento que se aplicó es el de un código de colaborador. */
-  descuento: { nombre: string; porcentaje: number; valor: number; codigo?: string } | null;
+  /** `etiqueta`: cómo se anuncia la rebaja («−20%» o «−$ 50.000»). */
+  descuento: { nombre: string; porcentaje: number; valor: number; etiqueta: string; codigo?: string } | null;
   /** El código es válido pero no rebajó nada, y por qué (se muestra al cliente). */
   codigoSinEfecto?: string;
   /** Hay noches a las que el código no se aplica (puente, fecha especial, festivo). */
@@ -96,17 +97,49 @@ export type Cotizacion = {
 
 /** ¿La promoción por fecha de compra está abierta hoy (hora Colombia)? */
 export function promoAbierta(d: Descuento, hoy: Fecha = hoyEnColombia()): boolean {
-  return d.tipo === "compra" && d.activo && d.porcentaje > 0 && hoy >= d.compraDesde && hoy <= d.compraHasta;
+  return d.tipo === "compra" && d.activo && tieneRebaja(d) && hoy >= d.compraDesde && hoy <= d.compraHasta;
 }
 
 /** La promoción por fecha de compra abierta hoy (la de mayor porcentaje), para la franja y las etiquetas. */
 export function promoVigente(descuentos: Descuento[], hoy: Fecha = hoyEnColombia()) {
   const abiertas = descuentos.filter((d) => promoAbierta(d, hoy)) as Extract<Descuento, { tipo: "compra" }>[];
-  return abiertas.sort((a, b) => b.porcentaje - a.porcentaje)[0] ?? null;
+  return abiertas.sort((a, b) => valorDescuento(b, 300_000) - valorDescuento(a, 300_000))[0] ?? null;
+}
+
+const tieneRebaja = (d: Pick<Descuento, "porcentaje" | "monto">) => d.porcentaje > 0 || (d.monto ?? 0) > 0;
+
+/**
+ * Pesos que rebaja un descuento sobre un subtotal: la rebaja fija (nunca deja la reserva por debajo de
+ * $1.000) o el porcentaje redondeado a miles.
+ */
+export function valorDescuento(d: Pick<Descuento, "porcentaje" | "monto">, subtotal: number): number {
+  if ((d.monto ?? 0) > 0) return Math.max(0, Math.min(d.monto ?? 0, subtotal - 1_000));
+  return aMil((subtotal * d.porcentaje) / 100);
+}
+
+/** «−20%» o «−$ 50.000», para la web y el panel. */
+export function etiquetaDescuento(d: Pick<Descuento, "porcentaje" | "monto">): string {
+  return (d.monto ?? 0) > 0 ? `−${pesos(d.monto ?? 0)}` : `−${d.porcentaje}%`;
+}
+
+/**
+ * La rebaja que se anuncia tachando el precio en las tarjetas de planes: un descuento activo que vale
+ * para cualquier plan llegando HOY («por fechas» con hoy dentro del rango, o «por meses» con el mes
+ * de hoy, sin mínimo de noches). Si hay varios, el que más rebaja ese precio. null = precio normal.
+ */
+export function descuentoDeTarjeta(descuentos: Descuento[], precio: number, hoy: Fecha): Descuento | null {
+  const mes = Number(hoy.slice(5, 7));
+  const vigentes = descuentos.filter(
+    (d) =>
+      d.activo && tieneRebaja(d) &&
+      ((d.tipo === "fechas" && d.desde <= hoy && hoy <= d.hasta) ||
+        (d.tipo === "meses" && d.minNoches <= 1 && (d.meses.length === 0 || d.meses.includes(mes)))),
+  );
+  return vigentes.sort((a, b) => valorDescuento(b, precio) - valorDescuento(a, precio))[0] ?? null;
 }
 
 function aplica(d: Descuento, entrada: Fecha, lista: { fecha: Fecha; tipo: TipoNoche }[]): boolean {
-  if (!d.activo || d.porcentaje <= 0) return false;
+  if (!d.activo || !tieneRebaja(d)) return false;
   if (d.tipo === "noches") return lista.length >= d.minNoches;
   // Entre semana: TODAS las noches tienen precio de semana (martes a jueves; no viernes, fin de
   // semana, festivo, víspera de festivo ni fecha especial). Una que no lo sea, y no aplica.
@@ -171,9 +204,9 @@ export function cotizar(
     .filter((d) => aplica(d, entrada, lista))
     // En un empate gana la promoción por fecha de compra (Black Friday): así la reserva queda con su
     // nombre y cuenta para el regalo de las primeras reservas, aunque otro descuento rebaje lo mismo.
-    .sort((a, b) => b.porcentaje - a.porcentaje || Number(b.tipo === "compra") - Number(a.tipo === "compra"))[0];
+    .sort((a, b) => valorDescuento(b, subtotal) - valorDescuento(a, subtotal) || Number(b.tipo === "compra") - Number(a.tipo === "compra"))[0];
   let descuento: Cotizacion["descuento"] = mejor
-    ? { nombre: mejor.nombre, porcentaje: mejor.porcentaje, valor: aMil((subtotal * mejor.porcentaje) / 100) }
+    ? { nombre: mejor.nombre, porcentaje: mejor.monto ? 0 : mejor.porcentaje, valor: valorDescuento(mejor, subtotal), etiqueta: etiquetaDescuento(mejor) }
     : null;
 
   // Código de colaborador: solo sobre las noches que lo admiten, y compite con los descuentos
@@ -188,7 +221,7 @@ export function cotizar(
     } else if (descuento && descuento.valor >= valor) {
       codigoSinEfecto = `Ya tienes un descuento mayor (${descuento.nombre}); no se suman.`;
     } else {
-      descuento = { nombre: `Código ${codigo.codigo}`, porcentaje: codigo.porcentaje, valor, codigo: codigo.codigo };
+      descuento = { nombre: `Código ${codigo.codigo}`, porcentaje: codigo.porcentaje, valor, etiqueta: `−${codigo.porcentaje}%`, codigo: codigo.codigo };
       if (conCodigo.length < lista.length) codigoParcial = true;
     }
   }

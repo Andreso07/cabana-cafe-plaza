@@ -548,7 +548,12 @@ export async function agregarDescuento(form: FormData) {
   await guardar("descuentos", async () => {
     const nombre = texto(form, "nombre", 60);
     if (!nombre) throw new Invalido("Descuento: ponle un nombre, por ejemplo «Semana completa»");
-    const porcentaje = numero(form, "porcentaje", "Porcentaje de descuento", 1, 90);
+    // Porcentaje O rebaja fija en pesos por reserva (exactamente uno de los dos).
+    const hayPorcentaje = Boolean(texto(form, "porcentaje", 5));
+    const hayMonto = Boolean(texto(form, "monto", 20));
+    if (hayPorcentaje === hayMonto) throw new Invalido("Descuento: escribe el % o la rebaja fija en pesos (uno de los dos)");
+    const porcentaje = hayPorcentaje ? numero(form, "porcentaje", "Porcentaje de descuento", 1, 90) : 0;
+    const monto = hayMonto ? numero(form, "monto", "Rebaja fija", 1_000, 5_000_000) : 0;
     const tipo = texto(form, "tipo", 12);
     let d: Descuento;
     if (tipo === "noches") {
@@ -595,6 +600,7 @@ export async function agregarDescuento(form: FormData) {
       }
       d = { id: nuevoId(), nombre, porcentaje, activo: true, tipo: "fechas", desde, hasta };
     }
+    if (monto) d.monto = monto;
     const cfg = await leerConfig();
     return { descuentos: [...cfg.descuentos, d] };
   });

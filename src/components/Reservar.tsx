@@ -328,7 +328,7 @@ export function Reservar({ conWompi, cfg }: { conWompi: boolean; cfg: ConfigRese
                     <span>{pesos(cot.subtotal)}</span>
                   </p>
                   <p className="flex justify-between font-bold text-cafe">
-                    <span>🎁 {cot.descuento.nombre} (−{cot.descuento.porcentaje}%)</span>
+                    <span>🎁 {cot.descuento.nombre} ({cot.descuento.etiqueta})</span>
                     <span>−{pesos(cot.descuento.valor)}</span>
                   </p>
                   {cot.codigoParcial && (

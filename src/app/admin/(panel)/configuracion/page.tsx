@@ -7,7 +7,7 @@ import { SUGERENCIAS, sugerenciaDe } from "@/lib/sugerencias";
 import { googleConfigurado } from "@/lib/googleCalendar";
 import { leerConfig } from "@/lib/config";
 import { formatoLargo, hoyEnColombia } from "@/lib/fechas";
-import { pesos, promoAbierta } from "@/lib/precios";
+import { etiquetaDescuento, pesos, promoAbierta } from "@/lib/precios";
 import { describirMeses, NOMBRES_MES } from "@/config/cabana";
 import { listarCodigos } from "@/lib/codigos";
 import { FRASES_BASE, PALABRAS_BASE } from "@/lib/palabras";
@@ -465,7 +465,7 @@ export default async function Configuracion({ searchParams }: PageProps<"/admin/
                 {d.activo ? "activo" : "pausado"}
               </span>
               <span>
-                <strong>{d.nombre}</strong>: −{d.porcentaje}%{" "}
+                <strong>{d.nombre}</strong>: {etiquetaDescuento(d)}{d.monto ? " por reserva" : ""}{" "}
                 {d.tipo === "noches"
                   ? `desde ${d.minNoches} noches`
                   : d.tipo === "entreSemana"
@@ -489,7 +489,8 @@ export default async function Configuracion({ searchParams }: PageProps<"/admin/
         </ul>
         <form action={agregarDescuento} className="grid gap-3 md:grid-cols-3 items-end">
           <Campo nombre="nombre" titulo="Nombre" valor="" placeholder="Semana completa" required />
-          <Campo nombre="porcentaje" titulo="% de descuento" valor="" inputMode="numeric" placeholder="10" required />
+          <Campo nombre="porcentaje" titulo="% de descuento" valor="" inputMode="numeric" placeholder="10" ayuda="O deja el % vacío y usa la rebaja fija." />
+          <Campo nombre="monto" titulo="o rebaja fija en $ (por reserva)" valor="" inputMode="numeric" placeholder="50000" ayuda="Se resta una vez por reserva, sin importar las noches." />
           <label className={etiqueta}>
             Tipo
             <select name="tipo" className={campo} defaultValue="noches">

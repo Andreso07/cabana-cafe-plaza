@@ -7,7 +7,7 @@ import { Clarity } from "@/components/Clarity";
 import { Temporada } from "@/components/Temporada";
 import { temporadaDeHoy } from "@/lib/temporada";
 import { FranjaPromo } from "@/components/FranjaPromo";
-import { promoVigente } from "@/lib/precios";
+import { etiquetaDescuento, promoVigente } from "@/lib/precios";
 import { ganadorasDelRegalo } from "@/lib/regalos";
 import { ContadorVisitas } from "@/components/ContadorVisitas";
 import { Redes } from "@/components/Redes";
@@ -69,7 +69,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="es" className={`${nunito.variable} ${baloo.variable} h-full antialiased`} style={estiloPaleta(cfg.paleta)}>
       <body className="min-h-full flex flex-col font-sans overflow-x-hidden">
         {esDemo() && <FranjaDemo />}
-        {promo && <FranjaPromo nombre={promo.nombre} porcentaje={promo.porcentaje} hasta={promo.compraHasta} regalo={regalo} />}
+        {promo && <FranjaPromo nombre={promo.nombre} rebaja={etiquetaDescuento(promo)} hasta={promo.compraHasta} regalo={regalo} />}
         {temporada && <Temporada tema={temporada} parte="franja" mensaje={temporada === "navidad" ? cfg.mensajeNavidad : cfg.mensajeHalloween} />}
         <header className="sticky top-0 z-40 backdrop-blur-xl bg-crema/90 border-b border-cafe/10">
           {temporada && <Temporada tema={temporada} parte="luces" />}

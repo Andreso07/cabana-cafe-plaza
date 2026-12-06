@@ -28,6 +28,8 @@ export type Descuento = {
   id: string;
   nombre: string;
   porcentaje: number;
+  /** Rebaja fija en pesos por reserva (p. ej. 50000). Si es > 0, manda sobre el porcentaje (que queda en 0). */
+  monto?: number;
   activo: boolean;
 } & (
   | { tipo: "noches"; minNoches: number } // estadías largas

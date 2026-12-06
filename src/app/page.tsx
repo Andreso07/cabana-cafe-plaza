@@ -7,7 +7,8 @@ import { FormularioResena } from "@/components/FormularioResena";
 import { Redes } from "@/components/Redes";
 import { Reservar } from "@/components/Reservar";
 import { leerConfig } from "@/lib/config";
-import { pesos, promoAbierta } from "@/lib/precios";
+import { hoyEnColombia } from "@/lib/fechas";
+import { descuentoDeTarjeta, etiquetaDescuento, pesos, promoAbierta, valorDescuento } from "@/lib/precios";
 import { fotosPublicas } from "@/lib/fotos";
 import { listarFotosCabana } from "@/lib/fotosCabana";
 import { GaleriaCabana } from "@/components/GaleriaCabana";
@@ -186,7 +187,11 @@ export default async function Inicio() {
         </div>
 
         <AparecerAlBajar className="mt-12 grid md:grid-cols-3 gap-6 items-stretch">
-          {planes.map((p) => (
+          {planes.map((p) => {
+            // Descuento vigente para cualquier plan llegando hoy: precio anterior tachado y el nuevo.
+            const rebaja = descuentoDeTarjeta(cfg.descuentos, p.precio, hoyEnColombia());
+            const ahora = rebaja ? p.precio - valorDescuento(rebaja, p.precio) : p.precio;
+            return (
             <div
               key={p.id}
               className={`tarjeta-plan tarjeta-viva relative rounded-[28px] border-[3px] bg-white p-6 flex flex-col text-tinta ${
@@ -203,9 +208,15 @@ export default async function Inicio() {
                   <h3 className="font-titulo font-extrabold text-lg leading-tight uppercase tracking-tight">{p.nombre}</h3>
                   <p className="flex items-baseline gap-1 mt-1 flex-wrap">
                     <span className="text-xs font-bold text-suave">Desde</span>
-                    <span className="font-titulo font-extrabold text-[30px] leading-none">{pesos(p.precio)}</span>
+                    {rebaja && <s className="text-sm font-bold text-suave decoration-teja decoration-2">{pesos(p.precio)}</s>}
+                    <span className={`font-titulo font-extrabold text-[30px] leading-none ${rebaja ? "text-teja" : ""}`}>{pesos(ahora)}</span>
                     <span className="text-xs font-bold text-suave">{p.unidad}</span>
                   </p>
+                  {rebaja && (
+                    <p className="mt-1 inline-block rounded-full bg-teja/10 px-2 py-0.5 text-[11px] font-extrabold text-teja-oscura">
+                      🎁 {rebaja.nombre}: {etiquetaDescuento(rebaja)}
+                    </p>
+                  )}
                 </div>
                 <IconoVivo
                   emoji={p.icono}
@@ -228,7 +239,8 @@ export default async function Inicio() {
                 cfg={{ nochesCerradas: cfg.nochesCerradas, minNoches: cfg.minNoches }}
               />
             </div>
-          ))}
+            );
+          })}
         </AparecerAlBajar>
 
         <div className="mt-8 bg-white/10 border-2 border-dashed border-sol/60 rounded-[18px] px-4 py-3 flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-[#7a4e00]">
@@ -241,11 +253,11 @@ export default async function Inicio() {
             .map((d) =>
               d.tipo === "compra" ? (
                 <span key={d.id} className="insignia-salta rounded-full bg-[#111] px-3 py-1 text-white">
-                  🖤 {d.nombre}: <span className="text-sol">−{d.porcentaje}%</span> reservando hoy
+                  🖤 {d.nombre}: <span className="text-sol">{etiquetaDescuento(d)}</span> reservando hoy
                 </span>
               ) : (
                 <span key={d.id} className="bg-white rounded-full px-3 py-1 border border-cafe/30 text-cafe">
-                  🎁 {d.nombre}: −{d.porcentaje}%
+                  🎁 {d.nombre}: {etiquetaDescuento(d)}{d.monto ? " por reserva" : ""}
                 </span>
               ),
             )}

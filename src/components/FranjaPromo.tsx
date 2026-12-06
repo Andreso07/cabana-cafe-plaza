@@ -11,12 +11,13 @@ import { useEffect, useState } from "react";
  */
 export function FranjaPromo({
   nombre,
-  porcentaje,
+  rebaja,
   hasta,
   regalo,
 }: {
   nombre: string;
-  porcentaje: number;
+  /** «−20%» o «−$ 50.000». */
+  rebaja: string;
   hasta: string;
   /** Cupos de regalo (las primeras N reservas pagadas) y cuántos quedan; null si la promo no trae regalo. */
   regalo: { texto: string; total: number; quedan: number } | null;
@@ -54,7 +55,7 @@ export function FranjaPromo({
       className="franja-promo relative z-50 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 overflow-hidden bg-[#111] px-4 py-2 text-center text-xs font-extrabold text-white sm:text-sm"
     >
       <span>
-        🖤 <span className="uppercase tracking-wider">{nombre}</span> <span className="text-sol">−{porcentaje}%</span> reservando hoy
+        🖤 <span className="uppercase tracking-wider">{nombre}</span> <span className="text-sol">{rebaja}</span> reservando hoy
       </span>
       <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-mono tabular-nums" aria-live="off">
         {cuenta ? `Termina en ${cuenta}` : "Por tiempo limitado"}
