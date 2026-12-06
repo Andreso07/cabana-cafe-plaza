@@ -30,7 +30,7 @@ import {
   ReservaNoEditable,
 } from "@/lib/store";
 import { cotizar } from "@/lib/precios";
-import { DESCUENTO_MANUAL_MAX, esHora, nombreDescuentoManual, precioManual } from "@/lib/reservaManual";
+import { DESCUENTO_MANUAL_MAX, esHora, minimoTotal, nombreDescuentoManual, precioManual } from "@/lib/reservaManual";
 
 const CONFIG = "/admin/configuracion";
 
@@ -170,8 +170,11 @@ async function leerReservaDelFormulario(form: FormData, entradaAnterior?: string
     ? numero(form, "total", "Precio", 1_000, 50_000_000)
     : cotizar(entrada, salida, cfg, huespedes).subtotal;
   const porcentaje = texto(form, "descuento", 5) ? numero(form, "descuento", "Descuento %", 0, DESCUENTO_MANUAL_MAX) : 0;
+  const monto = texto(form, "descuentoPesos", 20) ? numero(form, "descuentoPesos", "Descuento en pesos", 1_000, 50_000_000) : null;
+  if (monto && porcentaje) throw new Invalido("Pon el descuento en % o en pesos, no en los dos");
+  if (monto && base - monto < minimoTotal(base)) throw new Invalido(`El descuento en pesos no puede dejar el total por debajo de ${minimoTotal(base).toLocaleString("es-CO")}`);
   const anticipoEscrito = texto(form, "anticipo", 20) ? numero(form, "anticipo", "Anticipo", 1_000, 50_000_000) : null;
-  const precio = precioManual(base, porcentaje, cfg.porcentajeAnticipo, anticipoEscrito);
+  const precio = precioManual(base, porcentaje, cfg.porcentajeAnticipo, anticipoEscrito, monto);
   if (anticipoEscrito && anticipoEscrito > precio.total) throw new Invalido("El anticipo no puede ser mayor que el total");
   return {
     datos: {
@@ -182,6 +185,7 @@ async function leerReservaDelFormulario(form: FormData, entradaAnterior?: string
       email: texto(form, "email", 120).toLowerCase(),
     },
     precio,
+    nombreDescuento: texto(form, "descuentoNombre", 60),
     nota: texto(form, "nota", 200),
     horaLlegada: leerHora(form, "horaLlegada", "Hora de llegada"),
     horaSalida: leerHora(form, "horaSalida", "Hora de salida"),
@@ -208,9 +212,9 @@ export async function nuevaReservaManual(form: FormData) {
   const volver = (q: string) => redirect(`/admin?${q}#manual`);
   let codigo = "";
   try {
-    const { datos, precio, nota, horaLlegada, horaSalida, bebes } = await leerReservaDelFormulario(form);
+    const { datos, precio, nombreDescuento, nota, horaLlegada, horaSalida, bebes } = await leerReservaDelFormulario(form);
     const r = await crearReservaManual(
-      { ...datos, descuento: precio.descuento, descuentoNombre: nombreDescuentoManual(precio.porcentaje) },
+      { ...datos, descuento: precio.descuento, descuentoNombre: nombreDescuentoManual(precio.porcentaje, nombreDescuento) },
       {
         pagada: form.get("pagada") === "si",
         referencia: texto(form, "referencia", 60),
@@ -245,10 +249,13 @@ export async function editarReservaPanel(form: FormData) {
   try {
     const antes = await obtenerReserva(codigo);
     if (!antes || (antes.estado !== "pendiente" && antes.estado !== "confirmada")) throw new ReservaNoEditable();
-    const { datos, precio, nota, horaLlegada, horaSalida, bebes } = await leerReservaDelFormulario(form, antes.entrada);
-    // Si el descuento quedó igual, conserva su nombre (p. ej. la promoción con la que se reservó en la web).
+    const { datos, precio, nombreDescuento, nota, horaLlegada, horaSalida, bebes } = await leerReservaDelFormulario(form, antes.entrada);
+    // Si el dueño no escribió nombre y el descuento quedó igual, conserva el de antes (p. ej. la promoción
+    // con la que se reservó en la web).
     const descuentoNombre =
-      precio.descuento === antes.descuento && antes.descuentoNombre ? antes.descuentoNombre : nombreDescuentoManual(precio.porcentaje);
+      !nombreDescuento && precio.descuento === antes.descuento && antes.descuentoNombre
+        ? antes.descuentoNombre
+        : nombreDescuentoManual(precio.porcentaje, nombreDescuento);
     await editarReserva(
       codigo,
       { ...datos, descuento: precio.descuento, descuentoNombre },

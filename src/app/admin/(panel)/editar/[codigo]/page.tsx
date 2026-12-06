@@ -4,6 +4,7 @@ import { FormReservaManual } from "@/components/FormReservaManual";
 import { esAdmin } from "@/lib/admin";
 import { leerConfig } from "@/lib/config";
 import { formatoLargo, hoyEnColombia } from "@/lib/fechas";
+import { precioManual } from "@/lib/reservaManual";
 import { obtenerReserva } from "@/lib/store";
 import { editarReservaPanel } from "../../../acciones";
 
@@ -20,6 +21,9 @@ export default async function EditarReserva({ params, searchParams }: PageProps<
   const hoy = hoyEnColombia();
   const editable = r.estado === "pendiente" || r.estado === "confirmada";
   const base = r.total + r.descuento;
+  // Si el descuento guardado no sale de un porcentaje redondo (p. ej. −$ 50.000), se muestra en pesos.
+  const porcentaje = base ? Math.round((r.descuento * 100) / base) : 0;
+  const esPorcentaje = r.descuento === 0 || precioManual(base, porcentaje, cfg.porcentajeAnticipo).total === r.total;
 
   return (
     <main className="space-y-4">
@@ -55,7 +59,10 @@ export default async function EditarReserva({ params, searchParams }: PageProps<
             documento: r.documento,
             email: r.email,
             base,
-            porcentaje: base ? Math.round((r.descuento * 100) / base) : 0,
+            porcentaje,
+            monto: esPorcentaje ? undefined : r.descuento,
+            // El nombre genérico («Descuento especial 10%») se rehace solo; uno propio se conserva.
+            nombreDescuento: r.descuentoNombre && !r.descuentoNombre.startsWith("Descuento especial") ? r.descuentoNombre : "",
             anticipo: r.anticipo,
             horaLlegada: r.horaLlegada,
             horaSalida: r.horaSalida,

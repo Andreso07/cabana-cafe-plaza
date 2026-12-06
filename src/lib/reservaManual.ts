@@ -16,6 +16,9 @@ export type PrecioManual = {
 
 const aMil = (n: number) => Math.round(n / 1000) * 1000;
 
+/** Lo mínimo que puede quedar a pagar con un descuento en pesos: lo mismo que con el % máximo. */
+export const minimoTotal = (base: number) => Math.max(1_000, aMil((base * (100 - DESCUENTO_MANUAL_MAX)) / 100));
+
 /**
  * Aplica el descuento y calcula el anticipo. El total se redondea a miles (como en la web), y el
  * anticipo, si no se escribió, es el porcentaje del total ya rebajado.
@@ -25,16 +28,21 @@ export function precioManual(
   porcentaje: number,
   porcentajeAnticipo: number,
   anticipoEscrito?: number | null,
+  /** Descuento en pesos (p. ej. 50.000). Si viene, manda sobre el porcentaje. */
+  monto?: number | null,
 ): PrecioManual {
-  const p = Math.min(Math.max(Math.round(porcentaje) || 0, 0), DESCUENTO_MANUAL_MAX);
-  const total = Math.max(1_000, p ? aMil((base * (100 - p)) / 100) : base);
+  const rebajaPesos = monto && monto > 0 ? Math.min(Math.round(monto), base - minimoTotal(base)) : 0;
+  const p = rebajaPesos ? 0 : Math.min(Math.max(Math.round(porcentaje) || 0, 0), DESCUENTO_MANUAL_MAX);
+  const total = Math.max(1_000, rebajaPesos ? base - rebajaPesos : p ? aMil((base * (100 - p)) / 100) : base);
   const anticipo = anticipoEscrito
     ? Math.min(anticipoEscrito, total)
     : Math.max(1_000, Math.min(total, aMil((total * porcentajeAnticipo) / 100)));
   return { base, porcentaje: p, descuento: Math.max(0, base - total), total, anticipo };
 }
 
-export const nombreDescuentoManual = (p: number) => `Descuento especial ${p}%`;
+/** Nombre del descuento que ve el huésped: el que escribió el dueño o uno genérico. */
+export const nombreDescuentoManual = (p: number, escrito?: string) =>
+  escrito?.trim() || (p ? `Descuento especial ${p}%` : "Descuento especial");
 
 /** "14:00" → "2:00 p. m.", "12:00" → "12:00 m.", "09:30" → "9:30 a. m." (como se escriben las horas en la web). */
 export function horaBonita(hhmm: string): string {

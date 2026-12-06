@@ -54,6 +54,9 @@ export type ReservaAEditar = {
   /** Precio antes del descuento. */
   base: number;
   porcentaje: number;
+  /** Descuento en pesos, cuando el guardado no es un porcentaje redondo. */
+  monto?: number;
+  nombreDescuento?: string;
   anticipo: number;
   nota: string;
   horaLlegada?: string;
@@ -85,7 +88,9 @@ export function FormReservaManual({
   const [salida, setSalida] = useState(editar?.salida ?? "");
   const [huespedes, setHuespedes] = useState(String(editar?.huespedes ?? 2));
   const [total, setTotal] = useState(editar ? String(editar.base) : "");
-  const [descuento, setDescuento] = useState(editar?.porcentaje ? String(editar.porcentaje) : "");
+  const [descuento, setDescuento] = useState(editar?.porcentaje && !editar.monto ? String(editar.porcentaje) : "");
+  const [descuentoPesos, setDescuentoPesos] = useState(editar?.monto ? String(editar.monto) : "");
+  const [nombreDescuento, setNombreDescuento] = useState(editar?.nombreDescuento ?? "");
   const [anticipo, setAnticipo] = useState(editar ? String(editar.anticipo) : "");
   // Al editar, una llegada que ya pasó (huésped en casa) se puede dejar como está.
   const minimoLlegada = editar && editar.entrada < hoy ? editar.entrada : hoy;
@@ -96,7 +101,11 @@ export function FormReservaManual({
   const personas = Math.min(Math.max(Number(huespedes) || 1, 1), capacidad);
   const web = fechasOk ? cotizar(entrada, salida, cfg, personas) : null;
   const base = leerNumero(total) ?? web?.subtotal ?? null;
-  const precio = base ? precioManual(base, Number(descuento) || 0, cfg.porcentajeAnticipo, leerNumero(anticipo)) : null;
+  const precio = base
+    ? precioManual(base, Number(descuento) || 0, cfg.porcentajeAnticipo, leerNumero(anticipo), leerNumero(descuentoPesos))
+    : null;
+  const dosDescuentos = Boolean(Number(descuento)) && leerNumero(descuentoPesos) !== null;
+  const etiquetaDescuento = (p: PrecioManual) => nombreDescuento.trim() || (p.porcentaje ? `Descuento ${p.porcentaje} %` : "Descuento");
 
   function alEnviar(e: React.FormEvent<HTMLFormElement>) {
     // Segunda vuelta: el dueño ya confirmó en la tarjeta, se deja seguir hacia el servidor.
@@ -106,7 +115,7 @@ export function FormReservaManual({
       return;
     }
     e.preventDefault();
-    if (!precio || !fechasOk) return;
+    if (!precio || !fechasOk || dosDescuentos) return;
     const d = new FormData(e.currentTarget);
     const t = (k: string) => String(d.get(k) ?? "").trim();
     setResumen({
@@ -155,6 +164,8 @@ export function FormReservaManual({
       <label className="text-sm font-bold">Correo <span className="text-suave font-semibold">(opcional)</span><br /><input name="email" type="email" defaultValue={editar?.email} className={`${campo} w-full`} /></label>
       <label className="text-sm font-bold">Precio <span className="text-suave font-semibold">(vacío = el de la web)</span><br /><input name="total" inputMode="numeric" placeholder={web ? String(web.subtotal) : "Ej.: 280000"} value={total} onChange={(e) => setTotal(e.target.value)} className={`${campo} w-full`} /></label>
       <label className="text-sm font-bold">Descuento % <span className="text-suave font-semibold">(opcional)</span><br /><input type="number" name="descuento" min={0} max={DESCUENTO_MANUAL_MAX} step={1} placeholder="Ej.: 10" value={descuento} onChange={(e) => setDescuento(e.target.value)} className={`${campo} w-full`} /></label>
+      <label className="text-sm font-bold">o Descuento en $ <span className="text-suave font-semibold">(opcional)</span><br /><input name="descuentoPesos" inputMode="numeric" placeholder="Ej.: 50000" value={descuentoPesos} onChange={(e) => setDescuentoPesos(e.target.value)} className={`${campo} w-full`} /></label>
+      <label className="text-sm font-bold">Nombre del descuento <span className="text-suave font-semibold">(lo ve el huésped)</span><br /><input name="descuentoNombre" maxLength={60} placeholder="Ej.: Descuento de diciembre" value={nombreDescuento} onChange={(e) => setNombreDescuento(e.target.value)} className={`${campo} w-full`} /></label>
       <label className="text-sm font-bold">Anticipo <span className="text-suave font-semibold">(vacío = {cfg.porcentajeAnticipo} %)</span><br /><input name="anticipo" inputMode="numeric" value={anticipo} onChange={(e) => setAnticipo(e.target.value)} className={`${campo} w-full`} /></label>
       {!editar ? (
         <>
@@ -173,11 +184,13 @@ export function FormReservaManual({
       <div className="sm:col-span-2 lg:col-span-4 rounded-[14px] bg-crema px-4 py-3 text-sm font-semibold">
         {!fechasOk ? (
           <span className="text-suave">Elige la llegada y la salida para ver el precio.</span>
+        ) : dosDescuentos ? (
+          <span className="font-bold text-teja-oscura">⚠️ Pon el descuento en % o en pesos, no en los dos.</span>
         ) : precio ? (
           <span className="flex flex-wrap gap-x-4 gap-y-1">
             <span>🌙 {diasEntre(entrada, salida)} {diasEntre(entrada, salida) === 1 ? "noche" : "noches"}</span>
             <span>Precio: {pesos(precio.base)}{leerNumero(total) === null && " (web)"}</span>
-            {precio.descuento > 0 && <span className="text-teja-oscura">🎁 −{precio.porcentaje} % = −{pesos(precio.descuento)}</span>}
+            {precio.descuento > 0 && <span className="text-teja-oscura">🎁 {etiquetaDescuento(precio)}: −{pesos(precio.descuento)}</span>}
             <span className="font-extrabold">Total: {pesos(precio.total)}</span>
             <span>Anticipo: {pesos(precio.anticipo)}</span>
           </span>
@@ -210,7 +223,7 @@ export function FormReservaManual({
             <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 rounded-[14px] bg-crema px-4 py-3 text-sm">
               <dt className="font-semibold">Precio {resumen.precioEscrito ? "acordado" : "de la web"}</dt><dd className="font-semibold text-right">{pesos(resumen.precio.base)}</dd>
               {resumen.precio.descuento > 0 && (
-                <><dt className="font-semibold text-teja-oscura">🎁 Descuento {resumen.precio.porcentaje} %</dt><dd className="font-semibold text-right text-teja-oscura">−{pesos(resumen.precio.descuento)}</dd></>
+                <><dt className="font-semibold text-teja-oscura">🎁 {etiquetaDescuento(resumen.precio)}</dt><dd className="font-semibold text-right text-teja-oscura">−{pesos(resumen.precio.descuento)}</dd></>
               )}
               <dt className="font-extrabold">Total</dt><dd className="font-extrabold text-right">{pesos(resumen.precio.total)}</dd>
               <dt className="font-semibold">Anticipo</dt><dd className="font-semibold text-right">{pesos(resumen.precio.anticipo)}</dd>
