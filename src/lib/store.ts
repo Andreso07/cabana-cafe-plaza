@@ -34,6 +34,8 @@ export type Reserva = {
   /** Comprobante que el cliente escribió en la web. No es un pago verificado. */
   pagoReportado?: { referencia: string; fecha: string };
   notas?: string;
+  /** Reserva hecha a mano desde el panel: la nota interna del dueño (no sale como alerta). */
+  notaAdmin?: string;
 };
 
 export type Bloqueo = { id: string; desde: Fecha; hasta: Fecha; motivo: string };
@@ -63,14 +65,18 @@ type Fila = {
   pago_reportado: string | null;
   pago_reportado_en: Date | null;
   notas: string | null;
+  nota_admin: string | null;
 };
 
 // Una pendiente vencida se lee como expirada aunque nadie la haya actualizado todavía.
+// `nota_admin` se lee con to_jsonb: así la consulta no falla en una base que todavía no tiene la
+// columna (la crea la primera reserva manual; ver asegurarNotaAdmin).
 const COLUMNAS = `
   codigo, entrada::text as entrada, salida::text as salida, huespedes, nombre, documento,
   email, telefono, total, anticipo, descuento, descuento_nombre, codigo_descuento,
   case when estado = 'pendiente' and expira_en <= now() then 'expirada' else estado end as estado,
-  creada_en, expira_en, pago_proveedor, pago_id, pago_fecha, pago_reportado, pago_reportado_en, notas`;
+  creada_en, expira_en, pago_proveedor, pago_id, pago_fecha, pago_reportado, pago_reportado_en, notas,
+  to_jsonb(reservas) ->> 'nota_admin' as nota_admin`;
 
 function aReserva(f: Fila): Reserva {
   return {
@@ -97,6 +103,7 @@ function aReserva(f: Fila): Reserva {
       ? { pagoReportado: { referencia: f.pago_reportado, fecha: f.pago_reportado_en.toISOString() } }
       : {}),
     ...(f.notas ? { notas: f.notas } : {}),
+    ...(f.nota_admin ? { notaAdmin: f.nota_admin } : {}),
   };
 }
 
@@ -176,6 +183,69 @@ export async function crearReserva(
     });
   } catch (e) {
     // Si algo se escapó del candado, la restricción de la base lo para.
+    if ((e as { code?: string }).code === "23P01") throw new FechasNoDisponibles();
+    throw e;
+  }
+}
+
+/**
+ * Crea la columna de la nota interna si la base todavía no la tiene. Se mira primero en el
+ * catálogo para no pedir el candado de ALTER TABLE cada vez.
+ */
+async function asegurarNotaAdmin(tx: { unsafe: (q: string) => Promise<unknown[]> }): Promise<void> {
+  const hay = await tx.unsafe(
+    `select 1 from information_schema.columns
+      where table_schema = current_schema() and table_name = 'reservas' and column_name = 'nota_admin'`,
+  );
+  if (hay.length === 0) await tx.unsafe(`alter table reservas add column if not exists nota_admin text`);
+}
+
+/**
+ * Reserva hecha a mano desde el panel, para excepciones que la web no permite: cualquier día (también
+ * un lunes) y el precio que el dueño acordó. Usa el mismo candado y las mismas comprobaciones de
+ * choque que una reserva de la web, así que nunca se monta sobre otra reserva ni sobre un bloqueo.
+ * Si ya pagó, queda confirmada; si no, apartada `horasApartado` horas (luego se marca «Pagada»).
+ */
+export async function crearReservaManual(
+  d: Pick<Reserva, "entrada" | "salida" | "huespedes" | "nombre" | "documento" | "email" | "telefono" | "total" | "anticipo">,
+  opciones: { pagada: boolean; referencia: string; horasApartado: number; nota: string },
+): Promise<Reserva> {
+  const sql = db();
+  try {
+    return await sql.begin(async (tx) => {
+      await tx`select pg_advisory_xact_lock(${CANDADO_RESERVAS})`;
+      await tx`update reservas set estado = 'expirada' where estado = 'pendiente' and expira_en <= now()`;
+      const [choque] = await tx`
+        select 1 from reservas
+         where estado in ('pendiente', 'confirmada')
+           and daterange(entrada, salida, '[)') && daterange(${d.entrada}::date, ${d.salida}::date, '[)')
+        union all
+        select 1 from bloqueos
+         where daterange(desde, hasta, '[]') && daterange(${d.entrada}::date, ${d.salida}::date, '[)')
+        limit 1`;
+      if (choque) throw new FechasNoDisponibles();
+      await asegurarNotaAdmin(tx as never);
+
+      const [fila] = await tx.unsafe<Fila[]>(
+        `insert into reservas (codigo, entrada, salida, huespedes, nombre, documento, email, telefono,
+                               total, anticipo, estado, expira_en, pago_proveedor, pago_id, pago_fecha, nota_admin)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now() + make_interval(hours => $12),
+                 $13, $14, $15, $16)
+         returning ${COLUMNAS}`,
+        [
+          nuevoCodigo(), d.entrada, d.salida, d.huespedes, d.nombre, d.documento, d.email, d.telefono,
+          d.total, d.anticipo,
+          opciones.pagada ? "confirmada" : "pendiente",
+          opciones.pagada ? 24 : opciones.horasApartado,
+          opciones.pagada ? "manual" : null,
+          opciones.pagada ? opciones.referencia || "panel" : null,
+          opciones.pagada ? new Date().toISOString() : null,
+          opciones.nota || "Reserva manual",
+        ],
+      );
+      return aReserva(fila);
+    });
+  } catch (e) {
     if ((e as { code?: string }).code === "23P01") throw new FechasNoDisponibles();
     throw e;
   }

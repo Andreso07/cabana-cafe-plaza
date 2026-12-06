@@ -11,7 +11,7 @@ import { esDemo, restablecerDemo } from "@/lib/demo";
 import { PALETAS } from "@/lib/paletas";
 import { cerrarSesion, cerrarTodasLasSesiones, credencialesCorrectas, esAdmin, iniciarSesion, usuarioConfigurado } from "@/lib/admin";
 import { guardarConfig, leerConfig } from "@/lib/config";
-import { esFechaValida, hoyEnColombia } from "@/lib/fechas";
+import { diasEntre, esFechaValida, hoyEnColombia } from "@/lib/fechas";
 import { esSugerencia, type Sugerencia } from "@/lib/sugerencias";
 import { borrarResena, cambiarEstadoResena, type EstadoResena } from "@/lib/resenas";
 import { borrarFoto, cambiarEstadoFoto, type EstadoFoto } from "@/lib/fotos";
@@ -22,9 +22,12 @@ import {
   cancelarReserva,
   confirmarPago,
   crearBloqueo,
+  crearReservaManual,
+  FechasNoDisponibles,
   obtenerReserva,
   quitarBloqueo,
 } from "@/lib/store";
+import { cotizar } from "@/lib/precios";
 
 const CONFIG = "/admin/configuracion";
 
@@ -138,6 +141,60 @@ export async function bloquear(form: FormData) {
   await crearBloqueo(desde, hasta, texto(form, "motivo", 80) || "Bloqueado");
   sincronizarDespues();
   revalidatePath("/admin");
+}
+
+/**
+ * Reserva manual: una excepción que la web no permite (llegar un lunes, un precio acordado). El dueño
+ * pone las fechas y, si quiere, el precio; si lo deja vacío, se cobra lo que cobraría la web.
+ */
+export async function nuevaReservaManual(form: FormData) {
+  await exigirAdmin();
+  const volver = (q: string) => redirect(`/admin?${q}#manual`);
+  let codigo = "";
+  try {
+    const entrada = texto(form, "entrada", 10);
+    const salida = texto(form, "salida", 10);
+    if (!esFechaValida(entrada) || !esFechaValida(salida)) throw new Invalido("Elige la llegada y la salida");
+    if (salida <= entrada) throw new Invalido("La salida tiene que ser después de la llegada");
+    if (entrada < hoyEnColombia()) throw new Invalido("La llegada no puede ser en el pasado");
+    if (diasEntre(entrada, salida) > 60) throw new Invalido("Máximo 60 noches");
+    const nombre = texto(form, "nombre", 100);
+    if (nombre.length < 3) throw new Invalido("Escribe el nombre del huésped");
+    const telefono = texto(form, "telefono", 20).replace(/[^0-9+]/g, "");
+    if (telefono.replace(/\D/g, "").length < 7) throw new Invalido("Escribe el celular del huésped");
+    const cfg = await leerConfig();
+    const huespedes = numero(form, "huespedes", "Personas", 1, Math.max(cfg.capacidad, 1));
+    // Precio: el que escribió el dueño o, si lo dejó vacío, el que cobraría la web por esas noches.
+    const total = texto(form, "total", 20)
+      ? numero(form, "total", "Precio total", 1_000, 50_000_000)
+      : cotizar(entrada, salida, cfg, huespedes).total;
+    const anticipo = texto(form, "anticipo", 20)
+      ? numero(form, "anticipo", "Anticipo", 1_000, total)
+      : Math.max(1_000, Math.min(total, Math.round((total * cfg.porcentajeAnticipo) / 100 / 1000) * 1000));
+    const pagada = form.get("pagada") === "si";
+    const r = await crearReservaManual(
+      {
+        entrada, salida, huespedes, nombre, telefono, total, anticipo,
+        documento: texto(form, "documento", 20).replace(/[^0-9A-Za-z]/g, ""),
+        email: texto(form, "email", 120).toLowerCase(),
+      },
+      {
+        pagada,
+        referencia: texto(form, "referencia", 60),
+        horasApartado: numero(form, "horas", "Horas para pagar", 1, 720),
+        nota: texto(form, "nota", 200),
+      },
+    );
+    codigo = r.codigo;
+  } catch (e) {
+    if (e instanceof Invalido) volver(`error=${encodeURIComponent(e.message)}`);
+    if (e instanceof FechasNoDisponibles) volver(`error=${encodeURIComponent("Esas fechas ya están ocupadas por otra reserva o un bloqueo.")}`);
+    throw e;
+  }
+  sincronizarDespues();
+  revalidatePath("/admin");
+  revalidatePath("/", "layout");
+  volver(`creada=${codigo}`);
 }
 
 export async function desbloquear(form: FormData) {
