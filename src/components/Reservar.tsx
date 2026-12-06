@@ -373,8 +373,15 @@ export function Reservar({ conWompi, cfg }: { conWompi: boolean; cfg: ConfigRese
               {cot.codigoSinEfecto && <p className="text-xs font-semibold text-suave">ℹ️ {cot.codigoSinEfecto}</p>}
               <p className="flex justify-between font-bold">
                 <span>Total ({cot.noches.length} {cot.noches.length === 1 ? "noche" : "noches"})</span>
-                <span>{pesos(cot.total)}</span>
+                {/* Con descuento, el total sin rebaja va tachado al lado: que no se lea el precio de la noche como lo que se paga. */}
+                <span>
+                  {cot.descuento && <s className="mr-1.5 text-sm text-suave decoration-teja decoration-2">{pesos(cot.subtotal)}</s>}
+                  <span className={cot.descuento ? "text-teja" : ""}>{pesos(cot.total)}</span>
+                </span>
               </p>
+              {cot.descuento && (
+                <p className="text-right text-xs font-extrabold text-cafe">🎉 Ahorras {pesos(cot.descuento.valor)}</p>
+              )}
               <p className="flex justify-between text-teja-oscura font-semibold">
                 <span>Pagas hoy ({cfg.porcentajeAnticipo}%)</span>
                 <span>{pesos(cot.anticipo)}</span>
