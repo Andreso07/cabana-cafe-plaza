@@ -4,8 +4,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LIMITES } from "@/config/cabana";
-import { formatoLargo, sumarDias } from "@/lib/fechas";
-import { cotizar, nocheCerrada, pesos, type CodigoAplicable, type ConfigPrecios } from "@/lib/precios";
+import { formatoLargo, hoyEnColombia, sumarDias } from "@/lib/fechas";
+import {
+  cotizar,
+  descuentoDeTarjeta,
+  etiquetaDescuento,
+  nocheCerrada,
+  pesos,
+  valorDescuento,
+  type CodigoAplicable,
+  type ConfigPrecios,
+} from "@/lib/precios";
 import { Calendario } from "./Calendario";
 import { useReserva } from "./EstadoReserva";
 
@@ -128,6 +137,9 @@ export function Reservar({ conWompi, cfg }: { conWompi: boolean; cfg: ConfigRese
   const cot = entrada && salida ? cotizar(entrada, salida, cfg, huespedes, codigo) : null;
   const muyCorta = cot ? cot.noches.length < cot.minNoches : false;
   const desde = Math.min(cfg.precios.semana, cfg.precios.viernes, cfg.precios.finDeSemana);
+  // Con un descuento vigente para todos los planes (como en las tarjetas), el «Desde» va tachado.
+  const rebajaDesde = descuentoDeTarjeta(cfg.descuentos, desde, hoyEnColombia());
+  const desdeConRebaja = rebajaDesde ? desde - valorDescuento(rebajaDesde, desde) : desde;
 
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -205,8 +217,16 @@ export function Reservar({ conWompi, cfg }: { conWompi: boolean; cfg: ConfigRese
         {!cot ? (
           <div className="mt-2 text-suave">
             <p className="font-titulo text-[28px] font-extrabold text-tinta leading-none">
-              Desde {pesos(desde)} <span className="text-base font-sans font-bold text-suave">/ noche</span>
+              Desde{" "}
+              {rebajaDesde && <s className="text-lg text-suave decoration-teja decoration-2">{pesos(desde)}</s>}{" "}
+              <span className={rebajaDesde ? "text-teja" : ""}>{pesos(desdeConRebaja)}</span>{" "}
+              <span className="text-base font-sans font-bold text-suave">/ noche</span>
             </p>
+            {rebajaDesde && (
+              <p className="mt-2 inline-block rounded-full bg-teja/10 px-2.5 py-0.5 text-xs font-extrabold text-teja-oscura">
+                🎁 {rebajaDesde.nombre}: {etiquetaDescuento(rebajaDesde)}{rebajaDesde.monto ? " por reserva" : ""}
+              </p>
+            )}
             {avisoEnlace && (
               <p className="mt-3 rounded-[14px] bg-teja/10 px-3 py-2 text-sm font-bold text-teja-oscura" role="alert">
                 {avisoEnlace}
