@@ -107,6 +107,9 @@ create index if not exists reservas_codigo_descuento_idx on reservas (codigo_des
 -- Reservas hechas a mano desde el panel (excepciones): la nota interna del dueño. No es `notas`,
 -- que es para alertas. La web también la crea sola la primera vez (lib/store.ts, asegurarNotaAdmin).
 alter table reservas add column if not exists nota_admin text;
+-- Horario acordado en una reserva del panel ("HH:MM"); vacío = el horario general de la web.
+alter table reservas add column if not exists hora_llegada text;
+alter table reservas add column if not exists hora_salida text;
 
 -- Fotos que comparten los huéspedes desde /fotos. Quedan «pendiente» hasta que el dueño las apruebe.
 -- La imagen va en la base (bytea) para no depender de otra cuenta ni de otra llave: el navegador la

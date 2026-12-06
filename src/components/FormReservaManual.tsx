@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { diasEntre, esFechaValida, formatoLargo } from "@/lib/fechas";
 import { cotizar, pesos, type ConfigPrecios } from "@/lib/precios";
-import { DESCUENTO_MANUAL_MAX, precioManual, type PrecioManual } from "@/lib/reservaManual";
+import { DESCUENTO_MANUAL_MAX, horaBonita, precioManual, type PrecioManual } from "@/lib/reservaManual";
 
 const campo = "rounded-[12px] border-2 border-black/[0.06] bg-white px-3 py-2 text-sm font-semibold";
 
@@ -30,6 +30,8 @@ type Resumen = {
   referencia: string;
   horas: string;
   nota: string;
+  horaLlegada: string;
+  horaSalida: string;
 };
 
 /**
@@ -52,6 +54,8 @@ export type ReservaAEditar = {
   porcentaje: number;
   anticipo: number;
   nota: string;
+  horaLlegada?: string;
+  horaSalida?: string;
 };
 
 export function FormReservaManual({
@@ -59,12 +63,15 @@ export function FormReservaManual({
   cfg,
   capacidad,
   hoy,
+  horario,
   editar,
 }: {
   accion: (form: FormData) => Promise<void>;
   cfg: ConfigPrecios;
   capacidad: number;
   hoy: string;
+  /** Horario general de la web, para lo que se ve cuando no se escribe otra hora. */
+  horario: { checkIn: string; checkOut: string };
   /** Si viene, el formulario cambia esa reserva en vez de crear otra. */
   editar?: ReservaAEditar;
 }) {
@@ -114,6 +121,8 @@ export function FormReservaManual({
       referencia: t("referencia"),
       horas: t("horas") || (editar ? "" : "48"),
       nota: t("nota"),
+      horaLlegada: t("horaLlegada") ? horaBonita(t("horaLlegada")) : horario.checkIn,
+      horaSalida: t("horaSalida") ? horaBonita(t("horaSalida")) : horario.checkOut,
     });
     dialogo.current?.showModal();
   }
@@ -128,6 +137,8 @@ export function FormReservaManual({
       {editar && <input type="hidden" name="codigo" value={editar.codigo} />}
       <label className="text-sm font-bold">Llegada<br /><input type="date" name="entrada" required min={minimoLlegada} value={entrada} onChange={(e) => setEntrada(e.target.value)} className={`${campo} w-full`} /></label>
       <label className="text-sm font-bold">Salida<br /><input type="date" name="salida" required min={entrada || minimoLlegada} value={salida} onChange={(e) => setSalida(e.target.value)} className={`${campo} w-full`} /></label>
+      <label className="text-sm font-bold">Hora de llegada <span className="text-suave font-semibold">(vacío = {horario.checkIn})</span><br /><input type="time" name="horaLlegada" defaultValue={editar?.horaLlegada} className={`${campo} w-full`} /></label>
+      <label className="text-sm font-bold">Hora de salida <span className="text-suave font-semibold">(vacío = {horario.checkOut})</span><br /><input type="time" name="horaSalida" defaultValue={editar?.horaSalida} className={`${campo} w-full`} /></label>
       <label className="text-sm font-bold">Personas<br /><input type="number" name="huespedes" required min={1} max={capacidad} value={huespedes} onChange={(e) => setHuespedes(e.target.value)} className={`${campo} w-full`} /></label>
       <label className="text-sm font-bold">Nombre<br /><input name="nombre" required minLength={3} defaultValue={editar?.nombre} className={`${campo} w-full`} /></label>
       <label className="text-sm font-bold">Celular<br /><input name="telefono" required inputMode="tel" placeholder="3001234567" defaultValue={editar?.telefono} className={`${campo} w-full`} /></label>
@@ -178,8 +189,8 @@ export function FormReservaManual({
             <p className="font-titulo text-xl font-extrabold">📋 {editar ? `¿Guardar los cambios de ${editar.codigo}?` : "¿Está todo bien?"}</p>
             <p className="text-sm font-semibold text-suave">{editar ? "Así va a quedar la reserva." : "Revisa antes de guardar la reserva."}</p>
             <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-              <dt className="font-bold text-suave">Llega</dt><dd className="font-semibold">{formatoLargo(resumen.entrada)}</dd>
-              <dt className="font-bold text-suave">Sale</dt><dd className="font-semibold">{formatoLargo(resumen.salida)}</dd>
+              <dt className="font-bold text-suave">Llega</dt><dd className="font-semibold">{formatoLargo(resumen.entrada)} · {resumen.horaLlegada}</dd>
+              <dt className="font-bold text-suave">Sale</dt><dd className="font-semibold">{formatoLargo(resumen.salida)} · {resumen.horaSalida}</dd>
               <dt className="font-bold text-suave">Noches</dt><dd className="font-semibold">{resumen.noches}</dd>
               <dt className="font-bold text-suave">Personas</dt><dd className="font-semibold">{resumen.huespedes}</dd>
               <dt className="font-bold text-suave">Nombre</dt><dd className="font-semibold">{resumen.nombre}</dd>

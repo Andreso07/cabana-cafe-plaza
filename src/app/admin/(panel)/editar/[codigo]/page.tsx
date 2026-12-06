@@ -43,6 +43,7 @@ export default async function EditarReserva({ params, searchParams }: PageProps<
           }}
           capacidad={cfg.capacidad}
           hoy={hoy}
+          horario={{ checkIn: cfg.checkIn, checkOut: cfg.checkOut }}
           editar={{
             codigo: r.codigo,
             estado: r.estado as "pendiente" | "confirmada",
@@ -56,6 +57,8 @@ export default async function EditarReserva({ params, searchParams }: PageProps<
             base,
             porcentaje: base ? Math.round((r.descuento * 100) / base) : 0,
             anticipo: r.anticipo,
+            horaLlegada: r.horaLlegada,
+            horaSalida: r.horaSalida,
             nota: r.notaAdmin && r.notaAdmin !== "Reserva manual" ? r.notaAdmin : "",
           }}
         />

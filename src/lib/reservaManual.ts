@@ -35,3 +35,25 @@ export function precioManual(
 }
 
 export const nombreDescuentoManual = (p: number) => `Descuento especial ${p}%`;
+
+/** "14:00" → "2:00 p. m.", "12:00" → "12:00 m.", "09:30" → "9:30 a. m." (como se escriben las horas en la web). */
+export function horaBonita(hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  if (h === 12 && m === 0) return "12:00 m.";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, "0")} ${h < 12 ? "a. m." : "p. m."}`;
+}
+
+export const esHora = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+
+/** Horas de llegada y salida de una reserva: las acordadas, o si no hay, las generales de la web. */
+export function horarioDe(
+  r: { horaLlegada?: string; horaSalida?: string },
+  cfg: { checkIn: string; checkOut: string },
+): { llegada: string; salida: string; acordado: boolean } {
+  return {
+    llegada: r.horaLlegada ? horaBonita(r.horaLlegada) : cfg.checkIn,
+    salida: r.horaSalida ? horaBonita(r.horaSalida) : cfg.checkOut,
+    acordado: Boolean(r.horaLlegada || r.horaSalida),
+  };
+}

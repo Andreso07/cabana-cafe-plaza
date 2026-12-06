@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BotonConfirmar } from "@/components/BotonConfirmar";
 import { FormReservaManual } from "@/components/FormReservaManual";
+import { horarioDe } from "@/lib/reservaManual";
 import type { Config } from "@/config/cabana";
 import { esAdmin } from "@/lib/admin";
 import { leerConfig } from "@/lib/config";
@@ -52,11 +53,12 @@ function cuandoLlega(entrada: string, hoy: string): string {
 function recordatorio(r: Reserva, cfg: Config, hoy: string): string {
   const nombre = r.nombre.split(" ")[0];
   const saldo = r.total - r.anticipo;
+  const h = horarioDe(r, cfg);
   return [
-    `Hola ${nombre} 👋, te escribimos de ${cfg.nombre}.`,
+    `Hola ${nombre}, te escribimos de ${cfg.nombre}.`,
     `Te recordamos que te esperamos ${
       r.entrada === hoy || r.entrada === sumarDias(hoy, 1) ? `${cuandoLlega(r.entrada, hoy)}, ${formatoLargo(r.entrada)}` : cuandoLlega(r.entrada, hoy)
-    }. La entrada es desde las ${cfg.checkIn} y la salida el ${formatoLargo(r.salida)} hasta las ${cfg.checkOut.replace(/\.$/, "")}.`,
+    }. La entrada es desde las ${h.llegada} y la salida el ${formatoLargo(r.salida)} hasta las ${h.salida.replace(/\.$/, "")}.`,
     r.estado === "pendiente"
       ? `Aún no hemos confirmado tu pago de ${pesos(r.anticipo)} para separar. Si ya lo hiciste, envíanos el comprobante por aquí.`
       : saldo > 0
@@ -74,9 +76,10 @@ function recordatorio(r: Reserva, cfg: Config, hoy: string): string {
 function mensajeReservaManual(r: Reserva, cfg: Config, cambio = false): string {
   const nombre = r.nombre.split(" ")[0];
   const conDescuento = r.descuento > 0 ? ` (ya con tu descuento de ${pesos(r.descuento)})` : "";
+  const h = horarioDe(r, cfg);
   return [
-    `Hola ${nombre} 👋, te escribimos de ${cfg.nombre}.`,
-    `Tu reserva ${cambio ? "quedó actualizada" : "quedó registrada"}: llegas el ${formatoLargo(r.entrada)} (desde las ${cfg.checkIn}) y sales el ${formatoLargo(r.salida)}.`,
+    `Hola ${nombre}, te escribimos de ${cfg.nombre}.`,
+    `Tu reserva ${cambio ? "quedó actualizada" : "quedó registrada"}: llegas el ${formatoLargo(r.entrada)} a las ${h.llegada} y sales el ${formatoLargo(r.salida)} a las ${h.salida.replace(/\.$/, "")}.`,
     r.estado === "pendiente"
       ? `Total: ${pesos(r.total)}${conDescuento}. Para separar, el anticipo es de ${pesos(r.anticipo)}.`
       : `Total: ${pesos(r.total)}${conDescuento}. Ya recibimos tu anticipo de ${pesos(r.anticipo)}; el saldo de ${pesos(r.total - r.anticipo)} lo pagas al llegar.`,
@@ -277,6 +280,9 @@ export default async function Panel({ searchParams }: PageProps<"/admin">) {
                       {(r.documento || r.email) && (
                         <span className="block text-xs text-suave">{[r.documento && `CC ${r.documento}`, r.email].filter(Boolean).join(" · ")}</span>
                       )}
+                      {(r.horaLlegada || r.horaSalida) && (
+                        <span className="block text-xs font-bold text-cafe">🕒 {horarioDe(r, cfg).llegada} → {horarioDe(r, cfg).salida}</span>
+                      )}
                       {r.notaAdmin && (
                         <span className="mt-0.5 block rounded-lg bg-cafe/10 px-2 py-0.5 text-xs font-bold text-cafe">✍️ {r.notaAdmin}</span>
                       )}
@@ -405,6 +411,7 @@ export default async function Panel({ searchParams }: PageProps<"/admin">) {
           }}
           capacidad={cfg.capacidad}
           hoy={hoy}
+          horario={{ checkIn: cfg.checkIn, checkOut: cfg.checkOut }}
         />
       </section>
 

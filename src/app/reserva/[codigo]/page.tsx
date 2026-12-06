@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { leerConfig } from "@/lib/config";
 import { formatoLargo } from "@/lib/fechas";
 import { pesos } from "@/lib/precios";
+import { horarioDe } from "@/lib/reservaManual";
 import { obtenerReserva } from "@/lib/store";
 import { urlDePago, wompiConfigurado } from "@/lib/wompi";
 import { Confeti } from "@/components/Confeti";
@@ -91,8 +92,8 @@ export default async function PaginaReserva({ params }: PageProps<"/reserva/[cod
       </p>
 
       <div className="mt-6 rounded-[24px] border-[3px] border-black/5 bg-white p-5 space-y-1 text-sm font-semibold">
-        <p><span className="text-suave">Llegada:</span> {formatoLargo(r.entrada)} desde las {cfg.checkIn}</p>
-        <p><span className="text-suave">Salida:</span> {formatoLargo(r.salida)} hasta las {cfg.checkOut}</p>
+        <p><span className="text-suave">Llegada:</span> {formatoLargo(r.entrada)} {r.horaLlegada ? "a las" : "desde las"} {horarioDe(r, cfg).llegada}</p>
+        <p><span className="text-suave">Salida:</span> {formatoLargo(r.salida)} {r.horaSalida ? "a las" : "hasta las"} {horarioDe(r, cfg).salida}</p>
         <p><span className="text-suave">Huéspedes:</span> {r.huespedes}</p>
         <p><span className="text-suave">A nombre de:</span> {r.nombre}</p>
         <hr className="border-linea my-2" />

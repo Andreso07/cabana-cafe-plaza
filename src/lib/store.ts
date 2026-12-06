@@ -36,6 +36,9 @@ export type Reserva = {
   notas?: string;
   /** Reserva hecha a mano desde el panel: la nota interna del dueño (no sale como alerta). */
   notaAdmin?: string;
+  /** Horario acordado para esta reserva ("HH:MM", 24 h). Sin él valen las horas generales de la web. */
+  horaLlegada?: string;
+  horaSalida?: string;
 };
 
 export type Bloqueo = { id: string; desde: Fecha; hasta: Fecha; motivo: string };
@@ -66,6 +69,8 @@ type Fila = {
   pago_reportado_en: Date | null;
   notas: string | null;
   nota_admin: string | null;
+  hora_llegada: string | null;
+  hora_salida: string | null;
 };
 
 // Una pendiente vencida se lee como expirada aunque nadie la haya actualizado todavía.
@@ -76,7 +81,8 @@ const COLUMNAS = `
   email, telefono, total, anticipo, descuento, descuento_nombre, codigo_descuento,
   case when estado = 'pendiente' and expira_en <= now() then 'expirada' else estado end as estado,
   creada_en, expira_en, pago_proveedor, pago_id, pago_fecha, pago_reportado, pago_reportado_en, notas,
-  to_jsonb(reservas) ->> 'nota_admin' as nota_admin`;
+  to_jsonb(reservas) ->> 'nota_admin' as nota_admin,
+  to_jsonb(reservas) ->> 'hora_llegada' as hora_llegada, to_jsonb(reservas) ->> 'hora_salida' as hora_salida`;
 
 function aReserva(f: Fila): Reserva {
   return {
@@ -104,6 +110,8 @@ function aReserva(f: Fila): Reserva {
       : {}),
     ...(f.notas ? { notas: f.notas } : {}),
     ...(f.nota_admin ? { notaAdmin: f.nota_admin } : {}),
+    ...(f.hora_llegada ? { horaLlegada: f.hora_llegada } : {}),
+    ...(f.hora_salida ? { horaSalida: f.hora_salida } : {}),
   };
 }
 
@@ -192,12 +200,18 @@ export async function crearReserva(
  * Crea la columna de la nota interna si la base todavía no la tiene. Se mira primero en el
  * catálogo para no pedir el candado de ALTER TABLE cada vez.
  */
+// Columnas que usa el panel (nota interna y horario acordado). Se crean solas la primera vez, así una
+// base que no las tiene no necesita que nadie corra un script. Se leen con to_jsonb (ver COLUMNAS).
+const COLUMNAS_PANEL = ["nota_admin", "hora_llegada", "hora_salida"];
 async function asegurarNotaAdmin(tx: { unsafe: (q: string) => Promise<unknown[]> }): Promise<void> {
   const hay = await tx.unsafe(
     `select 1 from information_schema.columns
-      where table_schema = current_schema() and table_name = 'reservas' and column_name = 'nota_admin'`,
+      where table_schema = current_schema() and table_name = 'reservas'
+        and column_name in ('nota_admin', 'hora_llegada', 'hora_salida')`,
   );
-  if (hay.length === 0) await tx.unsafe(`alter table reservas add column if not exists nota_admin text`);
+  if (hay.length < COLUMNAS_PANEL.length) {
+    for (const c of COLUMNAS_PANEL) await tx.unsafe(`alter table reservas add column if not exists ${c} text`);
+  }
 }
 
 /**
@@ -208,7 +222,7 @@ async function asegurarNotaAdmin(tx: { unsafe: (q: string) => Promise<unknown[]>
  */
 export async function crearReservaManual(
   d: Pick<Reserva, "entrada" | "salida" | "huespedes" | "nombre" | "documento" | "email" | "telefono" | "total" | "anticipo"> & { descuento?: number; descuentoNombre?: string },
-  opciones: { pagada: boolean; referencia: string; horasApartado: number; nota: string },
+  opciones: { pagada: boolean; referencia: string; horasApartado: number; nota: string; horaLlegada: string | null; horaSalida: string | null },
 ): Promise<Reserva> {
   const sql = db();
   try {
@@ -229,9 +243,9 @@ export async function crearReservaManual(
       const [fila] = await tx.unsafe<Fila[]>(
         `insert into reservas (codigo, entrada, salida, huespedes, nombre, documento, email, telefono,
                                total, anticipo, estado, expira_en, pago_proveedor, pago_id, pago_fecha, nota_admin,
-                               descuento, descuento_nombre)
+                               descuento, descuento_nombre, hora_llegada, hora_salida)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now() + make_interval(hours => $12),
-                 $13, $14, $15, $16, $17, $18)
+                 $13, $14, $15, $16, $17, $18, $19, $20)
          returning ${COLUMNAS}`,
         [
           nuevoCodigo(), d.entrada, d.salida, d.huespedes, d.nombre, d.documento, d.email, d.telefono,
@@ -244,6 +258,7 @@ export async function crearReservaManual(
           opciones.nota || "Reserva manual",
           d.descuento ?? 0,
           d.descuento ? (d.descuentoNombre ?? null) : null,
+          opciones.horaLlegada, opciones.horaSalida,
         ],
       );
       return aReserva(fila);
@@ -266,7 +281,7 @@ export async function editarReserva(
   codigo: string,
   d: Pick<Reserva, "entrada" | "salida" | "huespedes" | "nombre" | "documento" | "email" | "telefono" | "total" | "anticipo">
     & { descuento: number; descuentoNombre: string | null },
-  opciones: { horasApartado: number | null; nota: string },
+  opciones: { horasApartado: number | null; nota: string; horaLlegada: string | null; horaSalida: string | null },
 ): Promise<Reserva> {
   const sql = db();
   try {
@@ -294,13 +309,14 @@ export async function editarReserva(
       const [fila] = await tx.unsafe<Fila[]>(
         `update reservas set entrada = $2, salida = $3, huespedes = $4, nombre = $5, documento = $6, email = $7,
                 telefono = $8, total = $9, anticipo = $10, descuento = $11, descuento_nombre = $12,
-                nota_admin = $13,
+                nota_admin = $13, hora_llegada = $15, hora_salida = $16,
                 expira_en = case when $14::int is null then expira_en else now() + make_interval(hours => $14::int) end
           where codigo = $1
           returning ${COLUMNAS}`,
         [
           codigo, d.entrada, d.salida, d.huespedes, d.nombre, d.documento, d.email, d.telefono,
           d.total, d.anticipo, d.descuento, d.descuento ? d.descuentoNombre : null, nota, horas,
+          opciones.horaLlegada, opciones.horaSalida,
         ],
       );
       return aReserva(fila);
