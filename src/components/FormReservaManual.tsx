@@ -37,26 +37,48 @@ type Resumen = {
  * anticipo) y, al tocar «Crear reserva», abre una tarjeta con TODOS los datos: solo se guarda si el
  * dueño confirma ahí. Las cuentas son las mismas que hace el servidor (lib/reservaManual.ts).
  */
+export type ReservaAEditar = {
+  codigo: string;
+  estado: "pendiente" | "confirmada";
+  entrada: string;
+  salida: string;
+  huespedes: number;
+  nombre: string;
+  telefono: string;
+  documento: string;
+  email: string;
+  /** Precio antes del descuento. */
+  base: number;
+  porcentaje: number;
+  anticipo: number;
+  nota: string;
+};
+
 export function FormReservaManual({
   accion,
   cfg,
   capacidad,
   hoy,
+  editar,
 }: {
   accion: (form: FormData) => Promise<void>;
   cfg: ConfigPrecios;
   capacidad: number;
   hoy: string;
+  /** Si viene, el formulario cambia esa reserva en vez de crear otra. */
+  editar?: ReservaAEditar;
 }) {
   const form = useRef<HTMLFormElement>(null);
   const dialogo = useRef<HTMLDialogElement>(null);
   const confirmado = useRef(false);
-  const [entrada, setEntrada] = useState("");
-  const [salida, setSalida] = useState("");
-  const [huespedes, setHuespedes] = useState("2");
-  const [total, setTotal] = useState("");
-  const [descuento, setDescuento] = useState("");
-  const [anticipo, setAnticipo] = useState("");
+  const [entrada, setEntrada] = useState(editar?.entrada ?? "");
+  const [salida, setSalida] = useState(editar?.salida ?? "");
+  const [huespedes, setHuespedes] = useState(String(editar?.huespedes ?? 2));
+  const [total, setTotal] = useState(editar ? String(editar.base) : "");
+  const [descuento, setDescuento] = useState(editar?.porcentaje ? String(editar.porcentaje) : "");
+  const [anticipo, setAnticipo] = useState(editar ? String(editar.anticipo) : "");
+  // Al editar, una llegada que ya pasó (huésped en casa) se puede dejar como está.
+  const minimoLlegada = editar && editar.entrada < hoy ? editar.entrada : hoy;
   const [resumen, setResumen] = useState<Resumen | null>(null);
   const [guardando, setGuardando] = useState(false);
 
@@ -90,7 +112,7 @@ export function FormReservaManual({
       precio,
       pagada: d.get("pagada") === "si",
       referencia: t("referencia"),
-      horas: t("horas") || "48",
+      horas: t("horas") || (editar ? "" : "48"),
       nota: t("nota"),
     });
     dialogo.current?.showModal();
@@ -103,22 +125,29 @@ export function FormReservaManual({
       onSubmit={alEnviar}
       className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end rounded-[20px] border-[3px] border-black/5 bg-white p-4"
     >
-      <label className="text-sm font-bold">Llegada<br /><input type="date" name="entrada" required min={hoy} value={entrada} onChange={(e) => setEntrada(e.target.value)} className={`${campo} w-full`} /></label>
-      <label className="text-sm font-bold">Salida<br /><input type="date" name="salida" required min={entrada || hoy} value={salida} onChange={(e) => setSalida(e.target.value)} className={`${campo} w-full`} /></label>
+      {editar && <input type="hidden" name="codigo" value={editar.codigo} />}
+      <label className="text-sm font-bold">Llegada<br /><input type="date" name="entrada" required min={minimoLlegada} value={entrada} onChange={(e) => setEntrada(e.target.value)} className={`${campo} w-full`} /></label>
+      <label className="text-sm font-bold">Salida<br /><input type="date" name="salida" required min={entrada || minimoLlegada} value={salida} onChange={(e) => setSalida(e.target.value)} className={`${campo} w-full`} /></label>
       <label className="text-sm font-bold">Personas<br /><input type="number" name="huespedes" required min={1} max={capacidad} value={huespedes} onChange={(e) => setHuespedes(e.target.value)} className={`${campo} w-full`} /></label>
-      <label className="text-sm font-bold">Nombre<br /><input name="nombre" required minLength={3} className={`${campo} w-full`} /></label>
-      <label className="text-sm font-bold">Celular<br /><input name="telefono" required inputMode="tel" placeholder="3001234567" className={`${campo} w-full`} /></label>
-      <label className="text-sm font-bold">Cédula <span className="text-suave font-semibold">(opcional)</span><br /><input name="documento" inputMode="numeric" className={`${campo} w-full`} /></label>
-      <label className="text-sm font-bold">Correo <span className="text-suave font-semibold">(opcional)</span><br /><input name="email" type="email" className={`${campo} w-full`} /></label>
+      <label className="text-sm font-bold">Nombre<br /><input name="nombre" required minLength={3} defaultValue={editar?.nombre} className={`${campo} w-full`} /></label>
+      <label className="text-sm font-bold">Celular<br /><input name="telefono" required inputMode="tel" placeholder="3001234567" defaultValue={editar?.telefono} className={`${campo} w-full`} /></label>
+      <label className="text-sm font-bold">Cédula <span className="text-suave font-semibold">(opcional)</span><br /><input name="documento" inputMode="numeric" defaultValue={editar?.documento} className={`${campo} w-full`} /></label>
+      <label className="text-sm font-bold">Correo <span className="text-suave font-semibold">(opcional)</span><br /><input name="email" type="email" defaultValue={editar?.email} className={`${campo} w-full`} /></label>
       <label className="text-sm font-bold">Precio <span className="text-suave font-semibold">(vacío = el de la web)</span><br /><input name="total" inputMode="numeric" placeholder={web ? String(web.subtotal) : "Ej.: 280000"} value={total} onChange={(e) => setTotal(e.target.value)} className={`${campo} w-full`} /></label>
       <label className="text-sm font-bold">Descuento % <span className="text-suave font-semibold">(opcional)</span><br /><input type="number" name="descuento" min={0} max={DESCUENTO_MANUAL_MAX} step={1} placeholder="Ej.: 10" value={descuento} onChange={(e) => setDescuento(e.target.value)} className={`${campo} w-full`} /></label>
       <label className="text-sm font-bold">Anticipo <span className="text-suave font-semibold">(vacío = {cfg.porcentajeAnticipo} %)</span><br /><input name="anticipo" inputMode="numeric" value={anticipo} onChange={(e) => setAnticipo(e.target.value)} className={`${campo} w-full`} /></label>
-      <label className="text-sm font-bold">Horas para pagar<br /><input type="number" name="horas" min={1} max={720} defaultValue={48} className={`${campo} w-full`} /></label>
-      <label className="text-sm font-bold flex items-center gap-2 sm:col-span-2 lg:col-span-1">
-        <input type="checkbox" name="pagada" value="si" className="accent-teja size-4" /> Ya pagó el anticipo
-      </label>
-      <label className="text-sm font-bold sm:col-span-2">Ref. del pago <span className="text-suave font-semibold">(opcional)</span><br /><input name="referencia" className={`${campo} w-full`} /></label>
-      <label className="text-sm font-bold sm:col-span-2">Nota interna <span className="text-suave font-semibold">(solo la ves tú)</span><br /><input name="nota" maxLength={200} placeholder="Ej.: llega el lunes; precio acordado por WhatsApp" className={`${campo} w-full`} /></label>
+      {!editar ? (
+        <>
+          <label className="text-sm font-bold">Horas para pagar<br /><input type="number" name="horas" min={1} max={720} defaultValue={48} className={`${campo} w-full`} /></label>
+          <label className="text-sm font-bold flex items-center gap-2 sm:col-span-2 lg:col-span-1">
+            <input type="checkbox" name="pagada" value="si" className="accent-teja size-4" /> Ya pagó el anticipo
+          </label>
+          <label className="text-sm font-bold sm:col-span-2">Ref. del pago <span className="text-suave font-semibold">(opcional)</span><br /><input name="referencia" className={`${campo} w-full`} /></label>
+        </>
+      ) : editar.estado === "pendiente" ? (
+        <label className="text-sm font-bold">Horas para pagar <span className="text-suave font-semibold">(vacío = no cambia)</span><br /><input type="number" name="horas" min={1} max={720} placeholder="Ej.: 48" className={`${campo} w-full`} /></label>
+      ) : null}
+      <label className="text-sm font-bold sm:col-span-2">Nota interna <span className="text-suave font-semibold">(solo la ves tú)</span><br /><input name="nota" maxLength={200} defaultValue={editar?.nota} placeholder="Ej.: llega el lunes; precio acordado por WhatsApp" className={`${campo} w-full`} /></label>
 
       {/* Las cuentas a la vista mientras se llena el formulario. */}
       <div className="sm:col-span-2 lg:col-span-4 rounded-[14px] bg-crema px-4 py-3 text-sm font-semibold">
@@ -136,7 +165,7 @@ export function FormReservaManual({
       </div>
 
       <button disabled={guardando} className="rounded-full bg-teja text-white px-4 py-2.5 text-sm font-extrabold disabled:opacity-60 lg:col-start-4">
-        {guardando ? "Guardando…" : "Crear reserva"}
+        {guardando ? "Guardando…" : editar ? "Guardar cambios" : "Crear reserva"}
       </button>
 
       <dialog
@@ -146,8 +175,8 @@ export function FormReservaManual({
       >
         {resumen && (
           <div className="p-6">
-            <p className="font-titulo text-xl font-extrabold">📋 ¿Está todo bien?</p>
-            <p className="text-sm font-semibold text-suave">Revisa antes de guardar la reserva.</p>
+            <p className="font-titulo text-xl font-extrabold">📋 {editar ? `¿Guardar los cambios de ${editar.codigo}?` : "¿Está todo bien?"}</p>
+            <p className="text-sm font-semibold text-suave">{editar ? "Así va a quedar la reserva." : "Revisa antes de guardar la reserva."}</p>
             <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
               <dt className="font-bold text-suave">Llega</dt><dd className="font-semibold">{formatoLargo(resumen.entrada)}</dd>
               <dt className="font-bold text-suave">Sale</dt><dd className="font-semibold">{formatoLargo(resumen.salida)}</dd>
@@ -168,9 +197,15 @@ export function FormReservaManual({
               <dt className="font-semibold">Saldo al llegar</dt><dd className="font-semibold text-right">{pesos(resumen.precio.total - resumen.precio.anticipo)}</dd>
             </dl>
             <p className="mt-3 text-sm font-semibold">
-              {resumen.pagada
-                ? `✅ Anticipo ya pagado${resumen.referencia ? ` · ref. ${resumen.referencia}` : ""}: queda confirmada.`
-                : `⏳ Queda apartada ${resumen.horas} horas mientras paga el anticipo.`}
+              {editar
+                ? editar.estado === "confirmada"
+                  ? "✅ Sigue confirmada (el pago registrado no cambia)."
+                  : resumen.horas
+                    ? `⏳ Sigue pendiente, con ${resumen.horas} horas desde ahora para pagar el anticipo.`
+                    : "⏳ Sigue pendiente, con el mismo plazo para pagar."
+                : resumen.pagada
+                  ? `✅ Anticipo ya pagado${resumen.referencia ? ` · ref. ${resumen.referencia}` : ""}: queda confirmada.`
+                  : `⏳ Queda apartada ${resumen.horas} horas mientras paga el anticipo.`}
             </p>
             {resumen.nota && <p className="mt-1 text-sm font-semibold text-suave">📝 {resumen.nota}</p>}
             <div className="mt-6 flex flex-wrap justify-end gap-3">
@@ -192,7 +227,7 @@ export function FormReservaManual({
                 }}
                 className="boton-goma rounded-full bg-teja px-5 py-2.5 text-sm font-extrabold text-white"
               >
-                Sí, crear reserva
+                {editar ? "Sí, guardar cambios" : "Sí, crear reserva"}
               </button>
             </div>
           </div>

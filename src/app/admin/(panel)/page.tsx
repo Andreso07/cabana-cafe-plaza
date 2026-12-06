@@ -71,12 +71,12 @@ function recordatorio(r: Reserva, cfg: Config, hoy: string): string {
 }
 
 /** Mensaje para mandarle al huésped la reserva manual que se acaba de crear. */
-function mensajeReservaManual(r: Reserva, cfg: Config): string {
+function mensajeReservaManual(r: Reserva, cfg: Config, cambio = false): string {
   const nombre = r.nombre.split(" ")[0];
   const conDescuento = r.descuento > 0 ? ` (ya con tu descuento de ${pesos(r.descuento)})` : "";
   return [
     `Hola ${nombre} 👋, te escribimos de ${cfg.nombre}.`,
-    `Tu reserva quedó registrada: llegas el ${formatoLargo(r.entrada)} (desde las ${cfg.checkIn}) y sales el ${formatoLargo(r.salida)}.`,
+    `Tu reserva ${cambio ? "quedó actualizada" : "quedó registrada"}: llegas el ${formatoLargo(r.entrada)} (desde las ${cfg.checkIn}) y sales el ${formatoLargo(r.salida)}.`,
     r.estado === "pendiente"
       ? `Total: ${pesos(r.total)}${conDescuento}. Para separar, el anticipo es de ${pesos(r.anticipo)}.`
       : `Total: ${pesos(r.total)}${conDescuento}. Ya recibimos tu anticipo de ${pesos(r.anticipo)}; el saldo de ${pesos(r.total - r.anticipo)} lo pagas al llegar.`,
@@ -172,6 +172,8 @@ export default async function Panel({ searchParams }: PageProps<"/admin">) {
   // Resultado del formulario de reserva manual.
   const creada = /^CP-[A-Z0-9]{6}$/.test(uno(sp.creada)) ? await obtenerReserva(uno(sp.creada)) : undefined;
   const errorManual = uno(sp.error).slice(0, 200);
+  // Resultado de «Editar»: la reserva tal como quedó, para avisarle al huésped del cambio.
+  const editada = /^CP-[A-Z0-9]{6}$/.test(uno(sp.editada)) ? await obtenerReserva(uno(sp.editada)) : undefined;
   const ocupacion = cifras.diasDelMes ? Math.round((cifras.nochesOcupadasMes / cifras.diasDelMes) * 100) : 0;
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
   const enlace = (cambios: Record<string, string | number>) => {
@@ -211,7 +213,23 @@ export default async function Panel({ searchParams }: PageProps<"/admin">) {
         </section>
       )}
 
-      <section>
+      <section id="reservas" className="scroll-mt-20">
+        {editada && (
+          <div className="mb-4 rounded-[16px] border-2 border-cafe bg-cafe/10 p-4 text-sm font-semibold space-y-2">
+            <p className="font-extrabold">
+              ✅ Reserva {editada.codigo} actualizada · {editada.nombre} · {formatoLargo(editada.entrada)} → {formatoLargo(editada.salida)} ·{" "}
+              {pesos(editada.total)}
+            </p>
+            <a
+              href={whatsappDe(editada.telefono, mensajeReservaManual(editada, cfg, true))}
+              target="_blank"
+              rel="noopener"
+              className="inline-block rounded-full bg-[#15803d] text-white px-3 py-1.5 text-xs font-extrabold"
+            >
+              💬 Avisarle del cambio por WhatsApp
+            </a>
+          </div>
+        )}
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="font-titulo text-2xl font-extrabold">Reservas</h2>
           <form className="flex flex-wrap gap-2 items-center" action="/admin">
@@ -260,7 +278,7 @@ export default async function Panel({ searchParams }: PageProps<"/admin">) {
                         <span className="block text-xs text-suave">{[r.documento && `CC ${r.documento}`, r.email].filter(Boolean).join(" · ")}</span>
                       )}
                       {r.notaAdmin && (
-                        <span className="mt-0.5 block rounded-lg bg-cafe/10 px-2 py-0.5 text-xs font-bold text-cafe">✍️ Manual: {r.notaAdmin}</span>
+                        <span className="mt-0.5 block rounded-lg bg-cafe/10 px-2 py-0.5 text-xs font-bold text-cafe">✍️ {r.notaAdmin}</span>
                       )}
                       <a
                         href={whatsappDe(r.telefono)}
@@ -310,6 +328,11 @@ export default async function Panel({ searchParams }: PageProps<"/admin">) {
                           />
                           <button className={`${boton} bg-cafe text-white`}>Pagada</button>
                         </form>
+                      )}
+                      {(r.estado === "pendiente" || r.estado === "confirmada") && (
+                        <Link href={`/admin/editar/${r.codigo}`} className={`${boton} inline-block border-2 border-teja text-teja-oscura`}>
+                          ✏️ Editar
+                        </Link>
                       )}
                       {r.estado !== "cancelada" && (
                         <form action={cancelar}>

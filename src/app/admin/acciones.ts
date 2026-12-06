@@ -23,9 +23,11 @@ import {
   confirmarPago,
   crearBloqueo,
   crearReservaManual,
+  editarReserva,
   FechasNoDisponibles,
   obtenerReserva,
   quitarBloqueo,
+  ReservaNoEditable,
 } from "@/lib/store";
 import { cotizar } from "@/lib/precios";
 import { DESCUENTO_MANUAL_MAX, nombreDescuentoManual, precioManual } from "@/lib/reservaManual";
@@ -145,6 +147,48 @@ export async function bloquear(form: FormData) {
 }
 
 /**
+ * Lee y valida los datos del formulario de reserva (crear o editar). El precio es el que escribió el
+ * dueño o, si lo dejó vacío, el de la web por esas noches SIN sus promociones: el descuento de una
+ * reserva hecha o cambiada a mano lo decide el dueño con «Descuento %», y así no se suman dos.
+ * `entradaAnterior`: al editar, una llegada que ya pasó (huésped en casa) se puede dejar igual.
+ */
+async function leerReservaDelFormulario(form: FormData, entradaAnterior?: string) {
+  const entrada = texto(form, "entrada", 10);
+  const salida = texto(form, "salida", 10);
+  if (!esFechaValida(entrada) || !esFechaValida(salida)) throw new Invalido("Elige la llegada y la salida");
+  if (salida <= entrada) throw new Invalido("La salida tiene que ser después de la llegada");
+  if (entrada < hoyEnColombia() && entrada !== entradaAnterior) throw new Invalido("La llegada no puede ser en el pasado");
+  if (salida <= hoyEnColombia()) throw new Invalido("La salida tiene que ser después de hoy");
+  if (diasEntre(entrada, salida) > 60) throw new Invalido("Máximo 60 noches");
+  const nombre = texto(form, "nombre", 100);
+  if (nombre.length < 3) throw new Invalido("Escribe el nombre del huésped");
+  const telefono = texto(form, "telefono", 20).replace(/[^0-9+]/g, "");
+  if (telefono.replace(/\D/g, "").length < 7) throw new Invalido("Escribe el celular del huésped");
+  const cfg = await leerConfig();
+  const huespedes = numero(form, "huespedes", "Personas", 1, Math.max(cfg.capacidad, 1));
+  const base = texto(form, "total", 20)
+    ? numero(form, "total", "Precio", 1_000, 50_000_000)
+    : cotizar(entrada, salida, cfg, huespedes).subtotal;
+  const porcentaje = texto(form, "descuento", 5) ? numero(form, "descuento", "Descuento %", 0, DESCUENTO_MANUAL_MAX) : 0;
+  const anticipoEscrito = texto(form, "anticipo", 20) ? numero(form, "anticipo", "Anticipo", 1_000, 50_000_000) : null;
+  const precio = precioManual(base, porcentaje, cfg.porcentajeAnticipo, anticipoEscrito);
+  if (anticipoEscrito && anticipoEscrito > precio.total) throw new Invalido("El anticipo no puede ser mayor que el total");
+  return {
+    datos: {
+      entrada, salida, huespedes, nombre, telefono,
+      total: precio.total,
+      anticipo: precio.anticipo,
+      documento: texto(form, "documento", 20).replace(/[^0-9A-Za-z]/g, ""),
+      email: texto(form, "email", 120).toLowerCase(),
+    },
+    precio,
+    nota: texto(form, "nota", 200),
+  };
+}
+
+const ERROR_FECHAS = "Esas fechas ya están ocupadas por otra reserva o un bloqueo.";
+
+/**
  * Reserva manual: una excepción que la web no permite (llegar un lunes, un precio acordado). El dueño
  * pone las fechas y, si quiere, el precio; si lo deja vacío, se cobra lo que cobraría la web.
  */
@@ -153,56 +197,60 @@ export async function nuevaReservaManual(form: FormData) {
   const volver = (q: string) => redirect(`/admin?${q}#manual`);
   let codigo = "";
   try {
-    const entrada = texto(form, "entrada", 10);
-    const salida = texto(form, "salida", 10);
-    if (!esFechaValida(entrada) || !esFechaValida(salida)) throw new Invalido("Elige la llegada y la salida");
-    if (salida <= entrada) throw new Invalido("La salida tiene que ser después de la llegada");
-    if (entrada < hoyEnColombia()) throw new Invalido("La llegada no puede ser en el pasado");
-    if (diasEntre(entrada, salida) > 60) throw new Invalido("Máximo 60 noches");
-    const nombre = texto(form, "nombre", 100);
-    if (nombre.length < 3) throw new Invalido("Escribe el nombre del huésped");
-    const telefono = texto(form, "telefono", 20).replace(/[^0-9+]/g, "");
-    if (telefono.replace(/\D/g, "").length < 7) throw new Invalido("Escribe el celular del huésped");
-    const cfg = await leerConfig();
-    const huespedes = numero(form, "huespedes", "Personas", 1, Math.max(cfg.capacidad, 1));
-    // Precio: el que escribió el dueño o, si lo dejó vacío, el de la web por esas noches SIN sus
-    // promociones (el descuento de esta reserva lo decide el dueño con «Descuento %»; no se suman).
-    const base = texto(form, "total", 20)
-      ? numero(form, "total", "Precio", 1_000, 50_000_000)
-      : cotizar(entrada, salida, cfg, huespedes).subtotal;
-    const porcentaje = texto(form, "descuento", 5)
-      ? numero(form, "descuento", "Descuento %", 0, DESCUENTO_MANUAL_MAX)
-      : 0;
-    const anticipoEscrito = texto(form, "anticipo", 20) ? numero(form, "anticipo", "Anticipo", 1_000, 50_000_000) : null;
-    const precio = precioManual(base, porcentaje, cfg.porcentajeAnticipo, anticipoEscrito);
-    if (anticipoEscrito && anticipoEscrito > precio.total) throw new Invalido("El anticipo no puede ser mayor que el total");
-    const { total, anticipo } = precio;
-    const pagada = form.get("pagada") === "si";
+    const { datos, precio, nota } = await leerReservaDelFormulario(form);
     const r = await crearReservaManual(
+      { ...datos, descuento: precio.descuento, descuentoNombre: nombreDescuentoManual(precio.porcentaje) },
       {
-        entrada, salida, huespedes, nombre, telefono, total, anticipo,
-        descuento: precio.descuento,
-        descuentoNombre: nombreDescuentoManual(precio.porcentaje),
-        documento: texto(form, "documento", 20).replace(/[^0-9A-Za-z]/g, ""),
-        email: texto(form, "email", 120).toLowerCase(),
-      },
-      {
-        pagada,
+        pagada: form.get("pagada") === "si",
         referencia: texto(form, "referencia", 60),
         horasApartado: numero(form, "horas", "Horas para pagar", 1, 720),
-        nota: texto(form, "nota", 200),
+        nota,
       },
     );
     codigo = r.codigo;
   } catch (e) {
     if (e instanceof Invalido) volver(`error=${encodeURIComponent(e.message)}`);
-    if (e instanceof FechasNoDisponibles) volver(`error=${encodeURIComponent("Esas fechas ya están ocupadas por otra reserva o un bloqueo.")}`);
+    if (e instanceof FechasNoDisponibles) volver(`error=${encodeURIComponent(ERROR_FECHAS)}`);
     throw e;
   }
   sincronizarDespues();
   revalidatePath("/admin");
   revalidatePath("/", "layout");
   volver(`creada=${codigo}`);
+}
+
+/**
+ * Cambia una reserva activa: fechas, personas, datos del huésped, precio, descuento, anticipo y nota.
+ * No cambia el estado ni el pago (para eso están «Pagada» y «Cancelar»).
+ */
+export async function editarReservaPanel(form: FormData) {
+  await exigirAdmin();
+  const codigo = texto(form, "codigo", 20);
+  if (!/^CP-[A-Z0-9]{6}$/.test(codigo)) redirect("/admin");
+  const volverAlFormulario = (mensaje: string) => redirect(`/admin/editar/${codigo}?error=${encodeURIComponent(mensaje)}`);
+  try {
+    const antes = await obtenerReserva(codigo);
+    if (!antes || (antes.estado !== "pendiente" && antes.estado !== "confirmada")) throw new ReservaNoEditable();
+    const { datos, precio, nota } = await leerReservaDelFormulario(form, antes.entrada);
+    // Si el descuento quedó igual, conserva su nombre (p. ej. la promoción con la que se reservó en la web).
+    const descuentoNombre =
+      precio.descuento === antes.descuento && antes.descuentoNombre ? antes.descuentoNombre : nombreDescuentoManual(precio.porcentaje);
+    await editarReserva(
+      codigo,
+      { ...datos, descuento: precio.descuento, descuentoNombre },
+      { horasApartado: texto(form, "horas", 5) ? numero(form, "horas", "Horas para pagar", 1, 720) : null, nota },
+    );
+  } catch (e) {
+    if (e instanceof Invalido) volverAlFormulario(e.message);
+    if (e instanceof FechasNoDisponibles) volverAlFormulario(ERROR_FECHAS);
+    if (e instanceof ReservaNoEditable) volverAlFormulario("Solo se pueden editar reservas pendientes o confirmadas.");
+    throw e;
+  }
+  sincronizarDespues();
+  revalidatePath("/admin");
+  revalidatePath("/", "layout");
+  revalidatePath(`/reserva/${codigo}`);
+  redirect(`/admin?editada=${codigo}#reservas`);
 }
 
 export async function desbloquear(form: FormData) {

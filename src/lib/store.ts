@@ -254,6 +254,63 @@ export async function crearReservaManual(
   }
 }
 
+export class ReservaNoEditable extends Error {}
+
+/**
+ * Cambia los datos de una reserva activa (pendiente o confirmada) desde el panel. Con el mismo
+ * candado y la misma comprobación de choque que al crear, sin contarse a sí misma: mover las fechas
+ * nunca la monta sobre otra reserva ni sobre un bloqueo. No toca el estado ni el pago; si se dan
+ * `horasApartado`, una pendiente vuelve a tener ese plazo desde ahora.
+ */
+export async function editarReserva(
+  codigo: string,
+  d: Pick<Reserva, "entrada" | "salida" | "huespedes" | "nombre" | "documento" | "email" | "telefono" | "total" | "anticipo">
+    & { descuento: number; descuentoNombre: string | null },
+  opciones: { horasApartado: number | null; nota: string },
+): Promise<Reserva> {
+  const sql = db();
+  try {
+    return await sql.begin(async (tx) => {
+      await tx`select pg_advisory_xact_lock(${CANDADO_RESERVAS})`;
+      await tx`update reservas set estado = 'expirada' where estado = 'pendiente' and expira_en <= now()`;
+      await asegurarNotaAdmin(tx as never);
+      const [actual] = await tx<{ estado: string; nota_admin: string | null }[]>`
+        select estado, to_jsonb(reservas) ->> 'nota_admin' as nota_admin
+          from reservas where codigo = ${codigo} for update`;
+      if (!actual || (actual.estado !== "pendiente" && actual.estado !== "confirmada")) throw new ReservaNoEditable();
+      const [choque] = await tx`
+        select 1 from reservas
+         where codigo <> ${codigo} and estado in ('pendiente', 'confirmada')
+           and daterange(entrada, salida, '[)') && daterange(${d.entrada}::date, ${d.salida}::date, '[)')
+        union all
+        select 1 from bloqueos
+         where daterange(desde, hasta, '[]') && daterange(${d.entrada}::date, ${d.salida}::date, '[)')
+        limit 1`;
+      if (choque) throw new FechasNoDisponibles();
+
+      // La nota marca las reservas hechas a mano: si era manual y se borra la nota, sigue siéndolo.
+      const nota = opciones.nota || (actual.nota_admin ? "Reserva manual" : null);
+      const horas = actual.estado === "pendiente" ? opciones.horasApartado : null;
+      const [fila] = await tx.unsafe<Fila[]>(
+        `update reservas set entrada = $2, salida = $3, huespedes = $4, nombre = $5, documento = $6, email = $7,
+                telefono = $8, total = $9, anticipo = $10, descuento = $11, descuento_nombre = $12,
+                nota_admin = $13,
+                expira_en = case when $14::int is null then expira_en else now() + make_interval(hours => $14::int) end
+          where codigo = $1
+          returning ${COLUMNAS}`,
+        [
+          codigo, d.entrada, d.salida, d.huespedes, d.nombre, d.documento, d.email, d.telefono,
+          d.total, d.anticipo, d.descuento, d.descuento ? d.descuentoNombre : null, nota, horas,
+        ],
+      );
+      return aReserva(fila);
+    });
+  } catch (e) {
+    if ((e as { code?: string }).code === "23P01") throw new FechasNoDisponibles();
+    throw e;
+  }
+}
+
 export async function obtenerReserva(codigo: string): Promise<Reserva | undefined> {
   const sql = db();
   const [fila] = await sql.unsafe<Fila[]>(
