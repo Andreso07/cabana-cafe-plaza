@@ -28,6 +28,7 @@ import {
   quitarBloqueo,
 } from "@/lib/store";
 import { cotizar } from "@/lib/precios";
+import { DESCUENTO_MANUAL_MAX, nombreDescuentoManual, precioManual } from "@/lib/reservaManual";
 
 const CONFIG = "/admin/configuracion";
 
@@ -164,17 +165,24 @@ export async function nuevaReservaManual(form: FormData) {
     if (telefono.replace(/\D/g, "").length < 7) throw new Invalido("Escribe el celular del huésped");
     const cfg = await leerConfig();
     const huespedes = numero(form, "huespedes", "Personas", 1, Math.max(cfg.capacidad, 1));
-    // Precio: el que escribió el dueño o, si lo dejó vacío, el que cobraría la web por esas noches.
-    const total = texto(form, "total", 20)
-      ? numero(form, "total", "Precio total", 1_000, 50_000_000)
-      : cotizar(entrada, salida, cfg, huespedes).total;
-    const anticipo = texto(form, "anticipo", 20)
-      ? numero(form, "anticipo", "Anticipo", 1_000, total)
-      : Math.max(1_000, Math.min(total, Math.round((total * cfg.porcentajeAnticipo) / 100 / 1000) * 1000));
+    // Precio: el que escribió el dueño o, si lo dejó vacío, el de la web por esas noches SIN sus
+    // promociones (el descuento de esta reserva lo decide el dueño con «Descuento %»; no se suman).
+    const base = texto(form, "total", 20)
+      ? numero(form, "total", "Precio", 1_000, 50_000_000)
+      : cotizar(entrada, salida, cfg, huespedes).subtotal;
+    const porcentaje = texto(form, "descuento", 5)
+      ? numero(form, "descuento", "Descuento %", 0, DESCUENTO_MANUAL_MAX)
+      : 0;
+    const anticipoEscrito = texto(form, "anticipo", 20) ? numero(form, "anticipo", "Anticipo", 1_000, 50_000_000) : null;
+    const precio = precioManual(base, porcentaje, cfg.porcentajeAnticipo, anticipoEscrito);
+    if (anticipoEscrito && anticipoEscrito > precio.total) throw new Invalido("El anticipo no puede ser mayor que el total");
+    const { total, anticipo } = precio;
     const pagada = form.get("pagada") === "si";
     const r = await crearReservaManual(
       {
         entrada, salida, huespedes, nombre, telefono, total, anticipo,
+        descuento: precio.descuento,
+        descuentoNombre: nombreDescuentoManual(precio.porcentaje),
         documento: texto(form, "documento", 20).replace(/[^0-9A-Za-z]/g, ""),
         email: texto(form, "email", 120).toLowerCase(),
       },

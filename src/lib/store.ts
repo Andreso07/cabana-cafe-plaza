@@ -207,7 +207,7 @@ async function asegurarNotaAdmin(tx: { unsafe: (q: string) => Promise<unknown[]>
  * Si ya pagó, queda confirmada; si no, apartada `horasApartado` horas (luego se marca «Pagada»).
  */
 export async function crearReservaManual(
-  d: Pick<Reserva, "entrada" | "salida" | "huespedes" | "nombre" | "documento" | "email" | "telefono" | "total" | "anticipo">,
+  d: Pick<Reserva, "entrada" | "salida" | "huespedes" | "nombre" | "documento" | "email" | "telefono" | "total" | "anticipo"> & { descuento?: number; descuentoNombre?: string },
   opciones: { pagada: boolean; referencia: string; horasApartado: number; nota: string },
 ): Promise<Reserva> {
   const sql = db();
@@ -228,9 +228,10 @@ export async function crearReservaManual(
 
       const [fila] = await tx.unsafe<Fila[]>(
         `insert into reservas (codigo, entrada, salida, huespedes, nombre, documento, email, telefono,
-                               total, anticipo, estado, expira_en, pago_proveedor, pago_id, pago_fecha, nota_admin)
+                               total, anticipo, estado, expira_en, pago_proveedor, pago_id, pago_fecha, nota_admin,
+                               descuento, descuento_nombre)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now() + make_interval(hours => $12),
-                 $13, $14, $15, $16)
+                 $13, $14, $15, $16, $17, $18)
          returning ${COLUMNAS}`,
         [
           nuevoCodigo(), d.entrada, d.salida, d.huespedes, d.nombre, d.documento, d.email, d.telefono,
@@ -241,6 +242,8 @@ export async function crearReservaManual(
           opciones.pagada ? opciones.referencia || "panel" : null,
           opciones.pagada ? new Date().toISOString() : null,
           opciones.nota || "Reserva manual",
+          d.descuento ?? 0,
+          d.descuento ? (d.descuentoNombre ?? null) : null,
         ],
       );
       return aReserva(fila);

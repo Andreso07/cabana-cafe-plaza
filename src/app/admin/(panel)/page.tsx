@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BotonConfirmar } from "@/components/BotonConfirmar";
+import { FormReservaManual } from "@/components/FormReservaManual";
 import type { Config } from "@/config/cabana";
 import { esAdmin } from "@/lib/admin";
 import { leerConfig } from "@/lib/config";
@@ -72,12 +73,13 @@ function recordatorio(r: Reserva, cfg: Config, hoy: string): string {
 /** Mensaje para mandarle al huésped la reserva manual que se acaba de crear. */
 function mensajeReservaManual(r: Reserva, cfg: Config): string {
   const nombre = r.nombre.split(" ")[0];
+  const conDescuento = r.descuento > 0 ? ` (ya con tu descuento de ${pesos(r.descuento)})` : "";
   return [
     `Hola ${nombre} 👋, te escribimos de ${cfg.nombre}.`,
     `Tu reserva quedó registrada: llegas el ${formatoLargo(r.entrada)} (desde las ${cfg.checkIn}) y sales el ${formatoLargo(r.salida)}.`,
     r.estado === "pendiente"
-      ? `Total: ${pesos(r.total)}. Para separar, el anticipo es de ${pesos(r.anticipo)}.`
-      : `Total: ${pesos(r.total)}. Ya recibimos tu anticipo de ${pesos(r.anticipo)}; el saldo de ${pesos(r.total - r.anticipo)} lo pagas al llegar.`,
+      ? `Total: ${pesos(r.total)}${conDescuento}. Para separar, el anticipo es de ${pesos(r.anticipo)}.`
+      : `Total: ${pesos(r.total)}${conDescuento}. Ya recibimos tu anticipo de ${pesos(r.anticipo)}; el saldo de ${pesos(r.total - r.anticipo)} lo pagas al llegar.`,
     `Aquí ves tu reserva: ${URL_SITIO}/reserva/${r.codigo}`,
     `Tu código es ${r.codigo}. ¡Te esperamos!`,
   ].join("\n\n");
@@ -347,7 +349,7 @@ export default async function Panel({ searchParams }: PageProps<"/admin">) {
           <div className="mb-4 rounded-[16px] border-2 border-cafe bg-cafe/10 p-4 text-sm font-semibold space-y-2">
             <p className="font-extrabold">
               ✅ Reserva {creada.codigo} creada · {creada.nombre} · {formatoLargo(creada.entrada)} → {formatoLargo(creada.salida)} ·{" "}
-              {pesos(creada.total)} ({creada.estado === "confirmada" ? "anticipo pagado" : `debe separar ${pesos(creada.anticipo)}`})
+              {pesos(creada.total)}{creada.descuento > 0 && ` con −${pesos(creada.descuento)} de descuento`} ({creada.estado === "confirmada" ? "anticipo pagado" : `debe separar ${pesos(creada.anticipo)}`})
             </p>
             <div className="flex flex-wrap gap-2">
               <a
@@ -369,24 +371,18 @@ export default async function Panel({ searchParams }: PageProps<"/admin">) {
             ⚠️ {errorManual}
           </p>
         )}
-        <form action={nuevaReservaManual} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end rounded-[20px] border-[3px] border-black/5 bg-white p-4">
-          <label className="text-sm font-bold">Llegada<br /><input type="date" name="entrada" required min={hoy} className={`${campo} w-full`} /></label>
-          <label className="text-sm font-bold">Salida<br /><input type="date" name="salida" required min={hoy} className={`${campo} w-full`} /></label>
-          <label className="text-sm font-bold">Personas<br /><input type="number" name="huespedes" required min={1} max={cfg.capacidad} defaultValue={2} className={`${campo} w-full`} /></label>
-          <label className="text-sm font-bold">Nombre<br /><input name="nombre" required minLength={3} className={`${campo} w-full`} /></label>
-          <label className="text-sm font-bold">Celular<br /><input name="telefono" required inputMode="tel" placeholder="3001234567" className={`${campo} w-full`} /></label>
-          <label className="text-sm font-bold">Cédula <span className="text-suave font-semibold">(opcional)</span><br /><input name="documento" inputMode="numeric" className={`${campo} w-full`} /></label>
-          <label className="text-sm font-bold">Correo <span className="text-suave font-semibold">(opcional)</span><br /><input name="email" type="email" className={`${campo} w-full`} /></label>
-          <label className="text-sm font-bold">Precio total <span className="text-suave font-semibold">(vacío = el de la web)</span><br /><input name="total" inputMode="numeric" placeholder="Ej.: 280000" className={`${campo} w-full`} /></label>
-          <label className="text-sm font-bold">Anticipo <span className="text-suave font-semibold">(vacío = {cfg.porcentajeAnticipo} %)</span><br /><input name="anticipo" inputMode="numeric" className={`${campo} w-full`} /></label>
-          <label className="text-sm font-bold">Horas para pagar<br /><input type="number" name="horas" min={1} max={720} defaultValue={48} className={`${campo} w-full`} /></label>
-          <label className="text-sm font-bold flex items-center gap-2 sm:col-span-2">
-            <input type="checkbox" name="pagada" value="si" className="accent-teja size-4" /> Ya pagó el anticipo
-            <input name="referencia" placeholder="Ref. del pago (opcional)" className={`${campo} flex-1 py-1 text-xs`} />
-          </label>
-          <label className="text-sm font-bold sm:col-span-2 lg:col-span-3">Nota interna <span className="text-suave font-semibold">(solo la ves tú)</span><br /><input name="nota" maxLength={200} placeholder="Ej.: llega el lunes; precio acordado por WhatsApp" className={`${campo} w-full`} /></label>
-          <button className="rounded-full bg-teja text-white px-4 py-2.5 text-sm font-extrabold">Crear reserva</button>
-        </form>
+        {/* La «key» vuelve a montar el formulario después de guardar o de un error (limpia el «Guardando…»). */}
+        <FormReservaManual
+          key={creada?.codigo ?? errorManual ?? "nueva"}
+          accion={nuevaReservaManual}
+          cfg={{
+            precios: cfg.precios, preciosGrupo: cfg.preciosGrupo, personasPrecioBase: cfg.personasPrecioBase,
+            extraPorPersona: cfg.extraPorPersona, nochesCerradas: cfg.nochesCerradas, porcentajeAnticipo: cfg.porcentajeAnticipo,
+            minNoches: cfg.minNoches, fechasEspeciales: cfg.fechasEspeciales, descuentos: cfg.descuentos,
+          }}
+          capacidad={cfg.capacidad}
+          hoy={hoy}
+        />
       </section>
 
       <section>
