@@ -100,6 +100,10 @@ export default async function PaginaReserva({ params }: PageProps<"/reserva/[cod
         </p>
         <p><span className="text-suave">A nombre de:</span> {r.nombre}</p>
         <hr className="border-linea my-2" />
+        {/* Con descuento, primero el precio sin rebaja: así se ve de dónde sale el total. */}
+        {r.descuento > 0 && (
+          <p className="flex justify-between"><span>Precio</span><span>{pesos(r.total + r.descuento)}</span></p>
+        )}
         {r.descuento > 0 && (
           <p className="flex justify-between text-cafe">
             <span>🎁 {r.descuentoNombre ?? "Descuento"}</span>
