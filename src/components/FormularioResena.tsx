@@ -62,7 +62,8 @@ export function FormularioResena() {
   return (
     // method="post": si alguien envía antes de que la página termine de cargar, el navegador no
     // pone el nombre y el comentario en la dirección (con GET quedarían en el historial).
-    <form onSubmit={enviar} method="post" className="flex flex-col gap-3">
+    // data-clarity-mask: el nombre y el comentario no se ven en Clarity aunque la sección esté destapada.
+    <form onSubmit={enviar} method="post" data-clarity-mask="true" className="flex flex-col gap-3">
       <div>
         <p className="text-sm font-bold">¿Cómo estuvo tu estadía?</p>
         <div className="mt-1 flex items-center gap-1" role="radiogroup" aria-label="Calificación">

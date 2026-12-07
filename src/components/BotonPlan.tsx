@@ -2,6 +2,7 @@
 
 // Botón de cada plan: busca la próxima estadía libre de ese tipo, la deja marcada en el
 // calendario y baja hasta él. Si el plan no sugiere fechas, o no hay ninguna libre, solo baja.
+import { marcarEnClarity } from "@/lib/clarity";
 import { LIMITES } from "@/config/cabana";
 import { sumarDias } from "@/lib/fechas";
 import type { ConfigPrecios } from "@/lib/precios";
@@ -52,6 +53,7 @@ export function BotonPlan({
     <button
       type="button"
       onClick={() => {
+        marcarEnClarity("Tocó un plan");
         if (estadia) elegirDesdePlan(estadia.entrada, estadia.salida);
         document.getElementById("reservar")?.scrollIntoView({ behavior: "smooth", block: "start" });
       }}

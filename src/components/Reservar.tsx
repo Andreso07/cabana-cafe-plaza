@@ -1,5 +1,6 @@
 "use client";
 
+import { marcarEnClarity } from "@/lib/clarity";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -145,6 +146,7 @@ export function Reservar({ conWompi, cfg }: { conWompi: boolean; cfg: ConfigRese
 
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    marcarEnClarity("Envió la reserva");
     if (!entrada || !salida) return;
     setEnviando(true);
     setError(null);
@@ -176,6 +178,7 @@ export function Reservar({ conWompi, cfg }: { conWompi: boolean; cfg: ConfigRese
         }
         return;
       }
+      marcarEnClarity("Reserva creada");
       router.push(`/reserva/${json.codigo}`);
     } catch {
       setError("No hay conexión. Revisa tu internet e intenta de nuevo.");
@@ -409,19 +412,19 @@ export function Reservar({ conWompi, cfg }: { conWompi: boolean; cfg: ConfigRese
               <>
                 <label className="text-sm font-bold">
                   Nombre completo
-                  <input name="nombre" required minLength={3} autoComplete="name" className={campo} />
+                  <input name="nombre" data-clarity-mask="true" required minLength={3} autoComplete="name" className={campo} />
                 </label>
                 <label className="text-sm font-bold">
                   Número de documento
-                  <input name="documento" required minLength={5} inputMode="numeric" className={campo} />
+                  <input name="documento" data-clarity-mask="true" required minLength={5} inputMode="numeric" className={campo} />
                 </label>
                 <label className="text-sm font-bold">
                   Correo
-                  <input name="email" type="email" required autoComplete="email" className={campo} />
+                  <input name="email" data-clarity-mask="true" type="email" required autoComplete="email" className={campo} />
                 </label>
                 <label className="text-sm font-bold">
                   Celular (WhatsApp)
-                  <input name="telefono" type="tel" required autoComplete="tel" className={campo} />
+                  <input name="telefono" data-clarity-mask="true" type="tel" required autoComplete="tel" className={campo} />
                 </label>
                 <label className="text-xs text-suave flex gap-2 items-start">
                   <input type="checkbox" name="aceptaDatos" required className="mt-0.5 accent-teja" />

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 import { BotonPlan } from "@/components/BotonPlan";
+import { SeccionesClarity } from "@/components/SeccionesClarity";
 import { ProveedorReserva } from "@/components/EstadoReserva";
 import { FormularioResena } from "@/components/FormularioResena";
 import { Redes } from "@/components/Redes";
@@ -64,10 +65,11 @@ export default async function Inicio() {
 
   return (
     <main>
+      <SeccionesClarity />
       {/* Ficha para Google (no se ve): ver src/lib/datosEstructurados.ts */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: comoScript(fichaDelAlojamiento(cfg, opiniones, img)) }} />
       {/* Banner */}
-      <section id="banner" className="relative h-[72vh] min-h-[440px] w-full">
+      <section id="banner" data-clarity-unmask="true" className="relative h-[72vh] min-h-[440px] w-full">
         {img.banner === "/cabana.jpg" ? (
           <Image src="/cabana.jpg" alt={`${cfg.nombre}: ${cfg.descripcionBanner}`} fill priority fetchPriority="high" quality={60} sizes="100vw" className="object-cover" />
         ) : (
@@ -141,7 +143,7 @@ export default async function Inicio() {
       </section>
 
       {/* Fotos de la cabaña y servicios */}
-      <section id="servicios" className="scroll-mt-20 bg-white">
+      <section id="servicios" data-clarity-unmask="true" className="scroll-mt-20 bg-white">
         <div className="mx-auto max-w-[1120px] px-4 md:px-6 py-12 md:py-16">
           <div className="text-center max-w-[640px] mx-auto">
             <Etiqueta tono="cafe">☕ Lo que vas a encontrar</Etiqueta>
@@ -174,7 +176,7 @@ export default async function Inicio() {
       <ProveedorReserva>
       {/* Planes, en franja verde cafetal: al bajar, el cambio de color marca que empieza otra parte. */}
       <Ola fondo="bg-white" color="text-cafe-oscuro" />
-      <section id="planes" className="scroll-mt-20 bg-cafe-oscuro text-white">
+      <section id="planes" data-clarity-unmask="true" className="scroll-mt-20 bg-cafe-oscuro text-white">
       <div className="mx-auto max-w-[1120px] px-4 md:px-6 py-10 md:py-14">
         <div className="text-center max-w-[640px] mx-auto">
           <Etiqueta tono="sol">🌿 Nuestros planes</Etiqueta>
@@ -271,7 +273,7 @@ export default async function Inicio() {
       <Ola fondo="bg-crema" color="text-cafe-oscuro" abajo />
 
       {/* Calendario y formulario */}
-      <section id="reservar" className="relative scroll-mt-20 fondo-puntos">
+      <section id="reservar" data-clarity-unmask="true" className="relative scroll-mt-20 fondo-puntos">
         <div className="mx-auto max-w-[1120px] px-4 md:px-6 py-10 md:py-16">
           <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
             <div>
@@ -314,7 +316,7 @@ export default async function Inicio() {
       {/* Reseñas, en franja arena */}
       <Ola fondo="bg-crema" color="text-arena" />
       <div className="bg-arena">
-      <section id="resenas" className="scroll-mt-20 mx-auto max-w-[1120px] px-4 md:px-6 py-10 md:py-14">
+      <section id="resenas" data-clarity-unmask="true" className="scroll-mt-20 mx-auto max-w-[1120px] px-4 md:px-6 py-10 md:py-14">
         <div className="text-center max-w-[640px] mx-auto">
           <Etiqueta tono="suave">⭐ Huéspedes felices</Etiqueta>
           <h2 className="font-titulo mt-3 text-[32px] md:text-[42px] leading-[0.95] font-extrabold">Lo que dicen de nosotros</h2>
@@ -397,7 +399,7 @@ export default async function Inicio() {
       <Ola fondo="bg-crema" color="text-arena" abajo />
 
       {/* Antes de venir */}
-      <section className="mx-auto mt-10 max-w-[1120px] px-4 md:px-6">
+      <section id="antes-de-venir" data-clarity-unmask="true" className="mx-auto mt-10 max-w-[1120px] px-4 md:px-6">
         <div className="rounded-[28px] border-[3px] border-cafe/15 bg-white p-6 md:p-8 grid gap-6 md:grid-cols-[1.1fr_0.9fr] items-start">
           <div>
             <h2 className="font-titulo text-2xl font-extrabold">Antes de venir</h2>
