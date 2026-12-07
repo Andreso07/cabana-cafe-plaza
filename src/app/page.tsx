@@ -18,6 +18,7 @@ import { Ola } from "@/components/Ola";
 import { enlacesDelMapa } from "@/lib/mapa";
 import { MapaDiferido } from "@/components/MapaDiferido";
 import { comoScript, fichaDelAlojamiento } from "@/lib/datosEstructurados";
+import { fichaDePreguntas, preguntasFrecuentes } from "@/lib/preguntasFrecuentes";
 import { direccionesImagenes } from "@/lib/imagenesSitio";
 import { AparecerAlBajar } from "@/components/AparecerAlBajar";
 import { IconoVivo } from "@/components/IconoVivo";
@@ -62,12 +63,14 @@ export default async function Inicio() {
 
   // Los planes se editan en el panel (Configuración → Planes).
   const planes = cfg.planes;
+  const preguntas = preguntasFrecuentes(cfg);
 
   return (
     <main>
       <SeccionesClarity />
       {/* Ficha para Google (no se ve): ver src/lib/datosEstructurados.ts */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: comoScript(fichaDelAlojamiento(cfg, opiniones, img)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: comoScript(fichaDePreguntas(preguntas)) }} />
       {/* Banner */}
       <section id="banner" data-clarity-unmask="true" className="relative h-[72vh] min-h-[440px] w-full">
         {img.banner === "/cabana.jpg" ? (
@@ -441,6 +444,22 @@ export default async function Inicio() {
               </a>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Preguntas frecuentes: las respuestas salen del panel (lib/preguntasFrecuentes.ts). */}
+      <section id="preguntas" data-clarity-unmask="true" className="scroll-mt-20 mx-auto mt-10 mb-4 max-w-[1120px] px-4 md:px-6">
+        <h2 className="font-titulo text-2xl font-extrabold">Preguntas frecuentes</h2>
+        <div className="mt-4 space-y-2">
+          {preguntas.map((p) => (
+            <details key={p.pregunta} className="group rounded-[20px] border-[3px] border-cafe/10 bg-white px-5 py-3">
+              <summary className="cursor-pointer list-none font-extrabold flex items-center justify-between gap-3">
+                {p.pregunta}
+                <span className="text-teja transition-transform group-open:rotate-45" aria-hidden>＋</span>
+              </summary>
+              <p className="mt-2 text-sm font-semibold text-suave leading-relaxed">{p.respuesta}</p>
+            </details>
+          ))}
         </div>
       </section>
       <IconosEnMovimiento />

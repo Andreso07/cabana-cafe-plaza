@@ -297,11 +297,14 @@ export async function guardarMarca(form: FormData) {
     const descripcionGoogle = texto(form, "descripcionGoogle", 200);
     if (descripcionGoogle.length < 30) throw new Invalido("Descripción para Google: escribe al menos una frase (30 letras)");
     const descripcionBanner = texto(form, "descripcionBanner", 150);
+    const tituloGoogle = texto(form, "tituloGoogle", 80);
+    if (tituloGoogle && tituloGoogle.length < 10) throw new Invalido("Título para Google: escribe al menos 10 letras, o déjalo vacío");
     return {
       paleta,
       clarityId,
       googleVerificacion,
       descripcionGoogle,
+      tituloGoogle,
       ...(descripcionBanner ? { descripcionBanner } : {}),
     };
   });

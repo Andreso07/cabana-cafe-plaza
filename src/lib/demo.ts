@@ -53,6 +53,7 @@ function configDemo(hoy: Fecha): Config & { demo: true } {
     paleta: "cafetal",
     clarityId: "",
     googleVerificacion: "",
+    tituloGoogle: "",
     descripcionGoogle: "Demostración de la web de reservas para cabañas: calendario, pagos, panel y promociones.",
     descripcionBanner: "cabaña con techo de teja roja y frente de vidrio entre cafetales, con montañas al fondo",
   };

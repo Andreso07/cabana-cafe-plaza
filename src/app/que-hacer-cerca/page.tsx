@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const cfg = await leerConfig();
   return {
     title: `Qué hacer cerca de ${cfg.municipio}`,
-    description: `Planes cerca de ${cfg.nombre}: ${cfg.queHacer.map((p) => p.titulo.toLowerCase()).join(", ")}.`.slice(0, 160),
+    description: resumenDePlanes(cfg.nombre, cfg.queHacer.map((p) => p.titulo)),
   };
 }
 
@@ -58,4 +58,12 @@ export default async function QueHacerCerca() {
       </div>
     </main>
   );
+}
+
+/** «Planes cerca de X: a, b, c y más.» en menos de 160 letras, sin cortar un plan por la mitad. */
+function resumenDePlanes(nombre: string, planes: string[]): string {
+  const inicio = `Planes cerca de ${nombre}: `;
+  let lista = planes;
+  while (lista.length > 1 && `${inicio}${lista.join(", ")} y más.`.length > 160) lista = lista.slice(0, -1);
+  return lista.length === planes.length ? `${inicio}${planes.join(", ")}.` : `${inicio}${lista.join(", ")} y más.`;
 }

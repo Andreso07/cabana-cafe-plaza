@@ -28,7 +28,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const [c, img] = await Promise.all([leerConfig(), direccionesImagenes()]);
   // Título de menos de 60 letras y descripción de menos de 160 (lo que Google muestra entero). La
   // descripción se escribe en el panel; {capacidad} se cambia por el número de personas.
-  const titulo = `${c.nombre} · Cabaña en ${c.municipio}, ${c.departamento}`;
+  const titulo = c.tituloGoogle.trim()
+    ? c.tituloGoogle.replaceAll("{nombre}", c.nombre)
+    : `${c.nombre} · Cabaña en ${c.municipio}, ${c.departamento}`;
   const descripcion = c.descripcionGoogle.replaceAll("{capacidad}", String(c.capacidad));
   // Vista previa al compartir el enlace (WhatsApp, Facebook): la imagen que se sube con el banner en
   // el panel, o public/vista-previa.jpg.

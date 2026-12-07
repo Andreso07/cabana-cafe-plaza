@@ -176,6 +176,7 @@ export type Config = {
   clarityId: string; // Microsoft Clarity; vacío = sin medición
   googleVerificacion: string; // código de la etiqueta HTML de Google Search Console; vacío = no se pone
   descripcionGoogle: string; // descripción para buscadores; {capacidad} se reemplaza por el número
+  tituloGoogle: string; // título en Google y en la pestaña; {nombre} se reemplaza; vacío = «nombre · Cabaña en municipio, departamento»
   descripcionBanner: string; // texto alternativo de la foto del banner (lectores de pantalla, Google Imágenes)
   queHacer: PlanCercano[]; // página «Qué hacer cerca»; vacía = la página no existe
 };
@@ -284,6 +285,8 @@ export const CONFIG_INICIAL: Config = {
   paleta: "cafetal",
   clarityId: "zgpoalct90",
   googleVerificacion: "",
+  // La gente busca «cabañas Sandoná» o «cerca de Pasto» más que «Consacá».
+  tituloGoogle: "{nombre} · Cabaña cerca de Sandoná y Pasto",
   descripcionGoogle:
     "Cabaña privada entre cafetales en Consacá, Nariño, cerca de Sandoná y Pasto. Hasta {capacidad} personas, vista a las montañas y reserva en línea.",
   descripcionBanner: "cabaña con techo de teja roja y frente de vidrio entre cafetales, con montañas al fondo",

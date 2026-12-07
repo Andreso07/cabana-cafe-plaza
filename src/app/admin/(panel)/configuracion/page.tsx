@@ -640,6 +640,7 @@ export default async function Configuracion({ searchParams }: PageProps<"/admin/
             </div>
           </fieldset>
           <Campo nombre="descripcionBanner" titulo="Qué se ve en la foto del banner" valor={cfg.descripcionBanner} maxLength={150} ayuda="Para personas que no ven bien y para Google Imágenes." />
+          <Campo nombre="tituloGoogle" titulo="Título para Google" valor={cfg.tituloGoogle} maxLength={80} ayuda="Menos de 60 letras; {nombre} pone el nombre de la cabaña. Vacío: «nombre · Cabaña en municipio, departamento»." />
           <label className={etiqueta}>
             Descripción para Google <span className="font-semibold text-suave">(menos de 160 letras; {"{capacidad}"} pone el número de personas)</span>
             <textarea name="descripcionGoogle" rows={3} maxLength={200} className={campo} defaultValue={cfg.descripcionGoogle} />

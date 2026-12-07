@@ -10,6 +10,7 @@ const SECCIONES: [id: string, nombre: string][] = [
   ["reservar", "Vio calendario"],
   ["resenas", "Vio reseñas"],
   ["antes-de-venir", "Vio reglas y cómo llegar"],
+  ["preguntas", "Vio preguntas frecuentes"],
 ];
 
 /** Anota en Clarity, una vez por visita, cada sección que el visitante alcanza a ver. */
