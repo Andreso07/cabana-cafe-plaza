@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { leerConfig } from "@/lib/config";
 
-export const metadata = { title: "Tratamiento de datos" };
+export const metadata = { title: "Tratamiento de datos", alternates: { canonical: "/privacidad" } };
 
 export const dynamic = "force-dynamic";
 

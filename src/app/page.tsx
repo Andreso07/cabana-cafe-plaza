@@ -27,6 +27,10 @@ import { nombrePublico, resenasPublicas } from "@/lib/resenas";
 import { proximaEstadia, sugerenciaDe } from "@/lib/sugerencias";
 import { wompiConfigurado } from "@/lib/wompi";
 
+// Dirección única de la portada para Google: /?codigo=… o la dirección interna de cada versión en
+// Vercel son la misma página, no copias (Google no indexa lo que cree duplicado).
+export const metadata = { alternates: { canonical: "/" } };
+
 // Lee precios y textos de la base en cada visita: un cambio en el panel se ve al instante.
 export const dynamic = "force-dynamic";
 

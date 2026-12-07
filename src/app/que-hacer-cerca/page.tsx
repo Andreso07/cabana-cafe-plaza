@@ -10,6 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const cfg = await leerConfig();
   return {
     title: `Qué hacer cerca de ${cfg.municipio}`,
+    alternates: { canonical: "/que-hacer-cerca" },
     description: resumenDePlanes(cfg.nombre, cfg.queHacer.map((p) => p.titulo)),
   };
 }

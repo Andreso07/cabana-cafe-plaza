@@ -5,7 +5,7 @@ import { Redes } from "@/components/Redes";
 import { leerConfig } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Deja tu reseña" };
+export const metadata = { title: "Deja tu reseña", alternates: { canonical: "/resena" } };
 
 export default async function Resena() {
   const cfg = await leerConfig();

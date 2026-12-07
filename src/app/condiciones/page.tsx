@@ -3,7 +3,7 @@ import { LIMITES } from "@/config/cabana";
 import { leerConfig } from "@/lib/config";
 import { wompiConfigurado } from "@/lib/wompi";
 
-export const metadata = { title: "Condiciones de reserva" };
+export const metadata = { title: "Condiciones de reserva", alternates: { canonical: "/condiciones" } };
 
 export const dynamic = "force-dynamic";
 
