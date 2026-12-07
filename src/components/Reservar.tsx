@@ -382,9 +382,6 @@ export function Reservar({ conWompi, cfg }: { conWompi: boolean; cfg: ConfigRese
                   <span className={cot.descuento ? "text-teja" : ""}>{pesos(cot.total)}</span>
                 </span>
               </p>
-              {cot.descuento && (
-                <p className="text-right text-xs font-extrabold text-cafe">🎉 Ahorras {pesos(cot.descuento.valor)}</p>
-              )}
               <p className="flex justify-between text-teja-oscura font-semibold">
                 <span>Pagas hoy ({cfg.porcentajeAnticipo}%)</span>
                 <span>{pesos(cot.anticipo)}</span>
