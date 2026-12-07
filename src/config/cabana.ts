@@ -106,6 +106,8 @@ export type Config = {
   correoContacto: string;
   // Enlaces a redes sociales; vacío = no se muestra.
   redes: { facebook: string; instagram: string; tiktok: string };
+  // Enlace para dejar una opinión en Google (Perfil de Negocio → «Pedir opiniones»); vacío = sin botón.
+  opinionesGoogle: string;
 
   heroTitulo: string;
   heroDestacado: string;
@@ -195,6 +197,7 @@ export const CONFIG_INICIAL: Config = {
   responsable: "",
   correoContacto: "",
   redes: { facebook: "https://www.facebook.com/profile.php?id=61575125516262", instagram: "", tiktok: "" },
+  opinionesGoogle: "",
 
   heroTitulo: "Despierta entre",
   heroDestacado: "cafetales y montañas",

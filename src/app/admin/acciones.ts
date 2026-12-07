@@ -375,6 +375,8 @@ export async function guardarTextos(form: FormData) {
       instagram: red("instagram", "Instagram", /(^|\.)instagram\.com$/),
       tiktok: red("tiktok", "TikTok", /(^|\.)tiktok\.com$/),
     };
+    // g.page/r/…/review es el enlace que da el Perfil de Negocio; también se aceptan los de Google y Maps.
+    const opinionesGoogle = red("opinionesGoogle", "Google", /(^|\.)(google\.com(\.co)?|g\.page|goo\.gl)$/);
     return {
       nombre,
       negocio: texto(form, "negocio", 80),
@@ -390,6 +392,7 @@ export async function guardarTextos(form: FormData) {
       correoContacto: texto(form, "correoContacto", 120),
       rnt: texto(form, "rnt", 30) || null,
       redes,
+      opinionesGoogle,
     };
   });
 }

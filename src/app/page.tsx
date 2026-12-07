@@ -5,6 +5,7 @@ import { BotonPlan } from "@/components/BotonPlan";
 import { SeccionesClarity } from "@/components/SeccionesClarity";
 import { ProveedorReserva } from "@/components/EstadoReserva";
 import { FormularioResena } from "@/components/FormularioResena";
+import { BotonOpinionGoogle } from "@/components/BotonOpinionGoogle";
 import { Redes } from "@/components/Redes";
 import { Reservar } from "@/components/Reservar";
 import { leerConfig } from "@/lib/config";
@@ -357,6 +358,12 @@ export default async function Inicio() {
             <div className="mt-3">
               <FormularioResena />
             </div>
+            {cfg.opinionesGoogle && (
+              <div className="mt-5 border-t-2 border-dashed border-black/10 pt-4 text-center">
+                <p className="text-sm font-semibold text-suave">¿Nos dejas también tu opinión en Google? Ayuda a que otros viajeros nos encuentren.</p>
+                <BotonOpinionGoogle enlace={cfg.opinionesGoogle} className="mt-3" />
+              </div>
+            )}
           </div>
         </div>
         {/* Fotos de los huéspedes (aprobadas en el panel) */}

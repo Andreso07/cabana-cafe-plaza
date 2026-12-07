@@ -36,6 +36,7 @@ function configDemo(hoy: Fecha): Config & { demo: true } {
     nombre: "Cabaña Demo",
     vereda: "Vereda El Ejemplo",
     redes: { facebook: "", instagram: "", tiktok: "" },
+    opinionesGoogle: "",
     heroTitulo: "Así se verá",
     heroDestacado: "la web de tu cabaña",
     heroSubtitulo: "Esta es una demostración: reserva, explora y entra al panel. Nada se cobra y todo vuelve a como estaba cada noche.",

@@ -1,6 +1,7 @@
 // Página a la que lleva el QR de la cabaña: solo el formulario de reseña, pensada para el celular.
 import Link from "next/link";
 import { FormularioResena } from "@/components/FormularioResena";
+import { BotonOpinionGoogle } from "@/components/BotonOpinionGoogle";
 import { Redes } from "@/components/Redes";
 import { leerConfig } from "@/lib/config";
 
@@ -18,6 +19,12 @@ export default async function Resena() {
       <div className="mt-6 rounded-[28px] border-[3px] border-teja bg-white p-5 shadow-[0_12px_0_var(--teja)]">
         <FormularioResena />
       </div>
+      {cfg.opinionesGoogle && (
+        <div className="mt-8 text-center">
+          <p className="text-sm font-semibold text-suave">¿Nos dejas también tu opinión en Google? Ayuda a que otros viajeros nos encuentren.</p>
+          <BotonOpinionGoogle enlace={cfg.opinionesGoogle} className="mt-3" />
+        </div>
+      )}
       <Link
         href="/fotos"
         className="boton-goma boton-flash mt-8 flex items-center justify-center gap-2 rounded-full border-[3px] border-teja bg-white px-5 py-3 font-extrabold text-teja"

@@ -673,6 +673,9 @@ export default async function Configuracion({ searchParams }: PageProps<"/admin/
           <Campo nombre="facebook" titulo="Facebook" valor={cfg.redes.facebook} type="url" placeholder="https://www.facebook.com/…" />
           <Campo nombre="instagram" titulo="Instagram" valor={cfg.redes.instagram} type="url" placeholder="https://www.instagram.com/…" ayuda="Déjalo vacío si no tienes." />
           <Campo nombre="tiktok" titulo="TikTok" valor={cfg.redes.tiktok} type="url" placeholder="https://www.tiktok.com/@…" ayuda="Déjalo vacío si no tienes." />
+          <div className="md:col-span-2">
+            <Campo nombre="opinionesGoogle" titulo="Enlace para opinar en Google" valor={cfg.opinionesGoogle} type="url" placeholder="https://g.page/r/…/review" ayuda="Perfil de Negocio → «Pedir opiniones» → copiar enlace (sale cuando la ficha está verificada). Con él aparece el botón «Califícanos en Google» en la portada y en la página del QR. Vacío: sin botón." />
+          </div>
           <div className="md:col-span-2"><button className={guardarBtn}>Guardar textos</button></div>
         </form>
       </Tarjeta>
