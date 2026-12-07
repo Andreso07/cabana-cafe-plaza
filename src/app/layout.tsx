@@ -97,7 +97,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
 
         <div className="flex-1">{children}</div>
         {temporada && <Temporada tema={temporada} parte="cielo" />}
-        <Clarity id={cfg.clarityId} />
+        <Clarity id={cfg.clarityId} host={new URL(URL_SITIO).host} />
 
         <div className="mt-16">
           <Ola fondo="bg-crema" color="text-cafe-oscuro" />
