@@ -75,14 +75,18 @@ function recordatorio(r: Reserva, cfg: Config, hoy: string): string {
 /** Mensaje para mandarle al huésped la reserva manual que se acaba de crear. */
 function mensajeReservaManual(r: Reserva, cfg: Config, cambio = false): string {
   const nombre = r.nombre.split(" ")[0];
-  const conDescuento = r.descuento > 0 ? ` (ya con tu descuento de ${pesos(r.descuento)})` : "";
+  // Igual que en la página de la reserva: precio, descuento con su nombre y total.
+  const cuentas =
+    r.descuento > 0
+      ? `Precio: ${pesos(r.total + r.descuento)}. ${r.descuentoNombre ?? "Descuento"}: −${pesos(r.descuento)}. Total: ${pesos(r.total)}.`
+      : `Total: ${pesos(r.total)}.`;
   const h = horarioDe(r, cfg);
   return [
     `Hola ${nombre}, te escribimos de ${cfg.nombre}.`,
-    `Tu reserva ${cambio ? "quedó actualizada" : "quedó registrada"}: llegas el ${formatoLargo(r.entrada)} a las ${h.llegada} y sales el ${formatoLargo(r.salida)} a las ${h.salida.replace(/\.$/, "")}.`,
+    `Tu reserva ${cambio ? "quedó actualizada" : "quedó registrada"}: llegas el ${formatoLargo(r.entrada)} a las ${h.llegada} y sales el ${formatoLargo(r.salida)} a las ${h.salida.replace(/\.$/, "")}. Huéspedes: ${textoHuespedes(r.huespedes, r.bebes)}.`,
     r.estado === "pendiente"
-      ? `Total: ${pesos(r.total)}${conDescuento}. Para separar, el anticipo es de ${pesos(r.anticipo)}.`
-      : `Total: ${pesos(r.total)}${conDescuento}. Ya recibimos tu anticipo de ${pesos(r.anticipo)}; el saldo de ${pesos(r.total - r.anticipo)} lo pagas al llegar.`,
+      ? `${cuentas} Para separar, el anticipo es de ${pesos(r.anticipo)}.`
+      : `${cuentas} Ya recibimos tu anticipo de ${pesos(r.anticipo)}; el saldo de ${pesos(r.total - r.anticipo)} lo pagas al llegar.`,
     `Aquí ves tu reserva: ${URL_SITIO}/reserva/${r.codigo}`,
     `Tu código es ${r.codigo}. ¡Te esperamos!`,
   ].join("\n\n");

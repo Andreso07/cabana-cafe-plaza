@@ -123,16 +123,17 @@ export function etiquetaDescuento(d: Pick<Descuento, "porcentaje" | "monto">): s
 }
 
 /**
- * La rebaja que se anuncia tachando el precio en las tarjetas de planes: un descuento activo que vale
- * para cualquier plan llegando HOY («por fechas» con hoy dentro del rango, o «por meses» con el mes
- * de hoy, sin mínimo de noches). Si hay varios, el que más rebaja ese precio. null = precio normal.
+ * La rebaja que se anuncia tachando el precio en una tarjeta: un descuento activo que vale llegando
+ * en `llegada` («por fechas» con esa fecha dentro del rango, o «por meses» con su mes, sin mínimo de
+ * noches). La portada pasa la próxima fecha de cada plan; «Desde» pasa hoy. Si hay varios, el que más
+ * rebaja ese precio. null = precio normal.
  */
-export function descuentoDeTarjeta(descuentos: Descuento[], precio: number, hoy: Fecha): Descuento | null {
-  const mes = Number(hoy.slice(5, 7));
+export function descuentoDeTarjeta(descuentos: Descuento[], precio: number, llegada: Fecha): Descuento | null {
+  const mes = Number(llegada.slice(5, 7));
   const vigentes = descuentos.filter(
     (d) =>
       d.activo && tieneRebaja(d) &&
-      ((d.tipo === "fechas" && d.desde <= hoy && hoy <= d.hasta) ||
+      ((d.tipo === "fechas" && d.desde <= llegada && llegada <= d.hasta) ||
         (d.tipo === "meses" && d.minNoches <= 1 && (d.meses.length === 0 || d.meses.includes(mes)))),
   );
   return vigentes.sort((a, b) => valorDescuento(b, precio) - valorDescuento(a, precio))[0] ?? null;

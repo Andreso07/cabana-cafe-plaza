@@ -7,7 +7,8 @@ import { FormularioResena } from "@/components/FormularioResena";
 import { Redes } from "@/components/Redes";
 import { Reservar } from "@/components/Reservar";
 import { leerConfig } from "@/lib/config";
-import { hoyEnColombia } from "@/lib/fechas";
+import { hoyEnColombia, sumarDias } from "@/lib/fechas";
+import { LIMITES } from "@/config/cabana";
 import { descuentoDeTarjeta, etiquetaDescuento, pesos, promoAbierta, valorDescuento } from "@/lib/precios";
 import { fotosPublicas } from "@/lib/fotos";
 import { listarFotosCabana } from "@/lib/fotosCabana";
@@ -21,7 +22,7 @@ import { AparecerAlBajar } from "@/components/AparecerAlBajar";
 import { IconoVivo } from "@/components/IconoVivo";
 import { IconosEnMovimiento } from "@/components/IconosEnMovimiento";
 import { nombrePublico, resenasPublicas } from "@/lib/resenas";
-import { sugerenciaDe } from "@/lib/sugerencias";
+import { proximaEstadia, sugerenciaDe } from "@/lib/sugerencias";
 import { wompiConfigurado } from "@/lib/wompi";
 
 // Lee precios y textos de la base en cada visita: un cambio en el panel se ve al instante.
@@ -188,8 +189,11 @@ export default async function Inicio() {
 
         <AparecerAlBajar className="mt-12 grid md:grid-cols-3 gap-6 items-stretch">
           {planes.map((p) => {
-            // Descuento vigente para cualquier plan llegando hoy: precio anterior tachado y el nuevo.
-            const rebaja = descuentoDeTarjeta(cfg.descuentos, p.precio, hoyEnColombia());
+            // Descuento de la próxima fecha de ESTE plan (p. ej. el próximo puente cae en enero y no
+            // tiene el de diciembre): precio anterior tachado y el nuevo, solo si de verdad aplica.
+            const hoy = hoyEnColombia();
+            const proxima = proximaEstadia(sugerenciaDe(p), sumarDias(hoy, 1), sumarDias(hoy, LIMITES.diasMaximosAdelante), new Set(), cfg);
+            const rebaja = descuentoDeTarjeta(cfg.descuentos, p.precio, proxima?.entrada ?? hoy);
             const ahora = rebaja ? p.precio - valorDescuento(rebaja, p.precio) : p.precio;
             return (
             <div
