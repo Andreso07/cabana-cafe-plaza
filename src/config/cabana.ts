@@ -108,6 +108,9 @@ export type Config = {
   redes: { facebook: string; instagram: string; tiktok: string };
   // Enlace para dejar una opinión en Google (Perfil de Negocio → «Pedir opiniones»); vacío = sin botón.
   opinionesGoogle: string;
+  // Aviso de «cabaña en mejoras». Solo informa: las noches se cierran en el panel con «Bloquear fechas».
+  // `regreso` vacío = «muy pronto»; con fecha, el aviso se quita solo ese día.
+  avisoObra: { activo: boolean; regreso: string; mensaje: string };
 
   heroTitulo: string;
   heroDestacado: string;
@@ -198,6 +201,7 @@ export const CONFIG_INICIAL: Config = {
   correoContacto: "",
   redes: { facebook: "https://www.facebook.com/profile.php?id=61575125516262", instagram: "", tiktok: "" },
   opinionesGoogle: "",
+  avisoObra: { activo: false, regreso: "", mensaje: "Estamos mejorando la cabaña para ti." },
 
   heroTitulo: "Despierta entre",
   heroDestacado: "cafetales y montañas",

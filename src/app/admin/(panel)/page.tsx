@@ -419,7 +419,7 @@ export default async function Panel({ searchParams }: PageProps<"/admin">) {
         />
       </section>
 
-      <section>
+      <section id="bloquear" className="scroll-mt-24">
         <h2 className="font-titulo text-2xl font-extrabold">Bloquear fechas</h2>
         <p className="text-sm font-semibold text-suave mb-3">
           Para mantenimiento, uso propio o reservas que te hacen por fuera de la web.

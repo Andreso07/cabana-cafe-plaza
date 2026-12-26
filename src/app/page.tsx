@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
+import { avisoObraVisible, FranjaObra, NotaObra } from "@/components/AvisoObra";
 import { BotonPlan } from "@/components/BotonPlan";
 import { SeccionesClarity } from "@/components/SeccionesClarity";
 import { ProveedorReserva } from "@/components/EstadoReserva";
@@ -25,6 +26,7 @@ import { IconoVivo } from "@/components/IconoVivo";
 import { IconosEnMovimiento } from "@/components/IconosEnMovimiento";
 import { nombrePublico, resenasPublicas } from "@/lib/resenas";
 import { proximaEstadia, sugerenciaDe } from "@/lib/sugerencias";
+import { temporadaDeHoy } from "@/lib/temporada";
 import { wompiConfigurado } from "@/lib/wompi";
 
 // Dirección única de la portada para Google: /?codigo=… o la dirección interna de cada versión en
@@ -61,6 +63,10 @@ export default async function Inicio() {
 
   const mapa = enlacesDelMapa(cfg.mapsUrl, `${cfg.nombre}, ${cfg.municipio}, ${cfg.departamento}`);
 
+  // Aviso de «cabaña en mejoras» (Configuración → Aviso de mejoras).
+  const hoy = hoyEnColombia();
+  const conAviso = avisoObraVisible(cfg.avisoObra, hoy);
+
   // Palabras del título por separado, para animarlas una por una.
   const titulo = cfg.heroTitulo.split(" ").filter(Boolean);
   const destacado = cfg.heroDestacado.split(" ").filter(Boolean);
@@ -73,6 +79,7 @@ export default async function Inicio() {
       <SeccionesClarity />
       {/* Ficha para Google (no se ve): ver src/lib/datosEstructurados.ts */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: comoScript(fichaDelAlojamiento(cfg, opiniones, img)) }} />
+      {conAviso && <FranjaObra aviso={cfg.avisoObra} conLuces={temporadaDeHoy(cfg, hoy) !== null} />}
       {/* Banner */}
       <section id="banner" data-clarity-unmask="true" className="relative h-[72vh] min-h-[440px] w-full">
         {img.banner === "/cabana.jpg" ? (
@@ -292,6 +299,7 @@ export default async function Inicio() {
               <span className="size-2 rounded-full bg-cafe animate-pulse" /> Disponibilidad en tiempo real
             </span>
           </div>
+          {conAviso && <NotaObra aviso={cfg.avisoObra} />}
           <Reservar
             conWompi={wompiConfigurado()}
             cfg={{

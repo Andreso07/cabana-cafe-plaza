@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { avisoObraVisible, diaDeRegreso } from "@/components/AvisoObra";
 import { BotonConfirmar } from "@/components/BotonConfirmar";
 import { esAdmin } from "@/lib/admin";
 import { eventosExternos } from "@/lib/calendario";
@@ -23,6 +24,7 @@ import {
   agregarDescuento,
   agregarFechaEspecial,
   alternarDescuento,
+  guardarAviso,
   guardarCalendario,
   guardarListas,
   guardarPalabras,
@@ -48,6 +50,7 @@ const etiqueta = "text-sm font-bold";
 const guardarBtn = "boton-goma font-titulo rounded-full bg-teja text-white font-extrabold px-6 py-2.5";
 
 const NOMBRES: Record<string, string> = {
+  aviso: "Aviso de mejoras",
   textos: "Textos y ubicación",
   precios: "Precios y pago",
   planes: "Planes",
@@ -63,7 +66,7 @@ const NOMBRES: Record<string, string> = {
 
 function Tarjeta({ id, titulo, ayuda, children }: { id: string; titulo: string; ayuda?: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-6 rounded-[24px] border-[3px] border-black/5 bg-white p-5 md:p-6">
+    <section id={id} className="scroll-mt-24 rounded-[24px] border-[3px] border-black/5 bg-white p-5 md:p-6">
       <h2 className="font-titulo text-2xl font-extrabold">{titulo}</h2>
       {ayuda && <p className="text-sm font-semibold text-suave mt-1">{ayuda}</p>}
       <div className="mt-4">{children}</div>
@@ -127,6 +130,30 @@ export default async function Configuracion({ searchParams }: PageProps<"/admin/
       {error && (
         <p className="rounded-[16px] bg-teja/10 text-teja-oscura font-extrabold px-4 py-3" role="alert">⚠️ {error}</p>
       )}
+
+      <Tarjeta
+        id="aviso"
+        titulo="🔨 Aviso de mejoras"
+        ayuda="Avisa en la portada y encima del calendario que la cabaña está en arreglos y desde cuándo vuelve a recibir huéspedes."
+      >
+        <p className="mb-4 text-sm font-extrabold">
+          {avisoObraVisible(cfg.avisoObra, hoy)
+            ? `🟢 Se ve en la web${cfg.avisoObra.regreso ? `. Se quita solo el ${diaDeRegreso(cfg.avisoObra.regreso)}` : " hasta que lo apagues"}.`
+            : "⚪ No se ve en la web."}
+        </p>
+        <form action={guardarAviso} className="grid gap-4 md:grid-cols-2">
+          <label className="md:col-span-2 flex items-center gap-2 text-sm font-extrabold">
+            <input type="checkbox" name="activo" value="si" defaultChecked={avisoObraVisible(cfg.avisoObra, hoy)} className="size-5 accent-[var(--cafe)]" />
+            Mostrar el aviso en la web
+          </label>
+          <Campo nombre="regreso" titulo="Vuelve a recibir huéspedes desde" valor={cfg.avisoObra.regreso} type="date" ayuda="Ese día el aviso se quita solo. Vacío: dice «muy pronto» y lo apagas tú." />
+          <Campo nombre="mensaje" titulo="Mensaje" valor={cfg.avisoObra.mensaje} maxLength={120} />
+          <p className="md:col-span-2 rounded-[14px] bg-teja/10 px-3 py-2 text-sm font-bold text-teja-oscura">
+            ⚠️ El aviso no cierra noches. Ciérralas en <a href="/admin#bloquear" className="underline">Bloquear fechas</a> hasta la noche anterior al regreso.
+          </p>
+          <div className="md:col-span-2"><button className={guardarBtn}>Guardar aviso</button></div>
+        </form>
+      </Tarjeta>
 
       <Tarjeta
         id="temporada"

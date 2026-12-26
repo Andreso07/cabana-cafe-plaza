@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { bloqueado, registrarIntento } from "@/lib/limite";
-import { LIMITES, type Descuento, type Plan, type Servicio } from "@/config/cabana";
+import { CONFIG_INICIAL, LIMITES, type Descuento, type Plan, type Servicio } from "@/config/cabana";
 import { leerDiaMes } from "@/lib/temporada";
 import { esDemo, restablecerDemo } from "@/lib/demo";
 import { PALETAS } from "@/lib/paletas";
@@ -348,6 +348,20 @@ export async function guardarTemporada(form: FormData) {
       ...(navidad ? { mensajeNavidad: navidad } : {}),
       ...(halloween ? { mensajeHalloween: halloween } : {}),
     };
+  });
+}
+
+export async function guardarAviso(form: FormData) {
+  await guardar("aviso", async () => {
+    const activo = form.get("activo") === "si";
+    const regreso = texto(form, "regreso", 10);
+    if (regreso && !esFechaValida(regreso)) throw new Invalido("Aviso: la fecha de regreso no es válida");
+    // Con una fecha que ya llegó, el aviso quedaría prendido en el panel y sin verse en la web.
+    if (activo && regreso && regreso <= hoyEnColombia()) {
+      throw new Invalido("Aviso: la fecha de regreso debe ser después de hoy");
+    }
+    const mensaje = texto(form, "mensaje", 120) || CONFIG_INICIAL.avisoObra.mensaje;
+    return { avisoObra: { activo, regreso, mensaje } };
   });
 }
 
