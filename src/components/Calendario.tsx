@@ -83,6 +83,30 @@ function avisoFines(mes: string, { total, libres }: { total: number; libres: num
   return `📅 ${mes}: quedan ${libres} fines de semana libres`;
 }
 
+/** Flecha para cambiar de mes: círculo naranja en el celular, con el nombre del mes en pantallas grandes. */
+function BotonMes({ haciaAtras = false, mes, disabled, onClick }: {
+  haciaAtras?: boolean; mes: string; disabled: boolean; onClick: () => void;
+}) {
+  const flecha = (
+    <svg viewBox="0 0 24 24" className="size-6 md:size-5" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={haciaAtras ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
+    </svg>
+  );
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={haciaAtras ? "Mes anterior" : "Mes siguiente"}
+      className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-full bg-teja text-sm font-extrabold text-white shadow-[0_3px_0_var(--teja-oscura)] active:translate-y-0.5 disabled:bg-linea disabled:text-black/30 disabled:shadow-none md:px-4"
+    >
+      {haciaAtras && flecha}
+      <span className="hidden md:inline">{mes}</span>
+      {!haciaAtras && flecha}
+    </button>
+  );
+}
+
 export function Calendario({ hoy, ultimoDia, ocupadas, entrada, salida, cfg, foco, onCambio }: Props) {
   const [desplazamiento, setDesplazamiento] = useState(0);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -107,6 +131,8 @@ export function Calendario({ hoy, ultimoDia, ocupadas, entrada, salida, cfg, foc
   }, [hoy, desplazamiento]);
 
   const maxDesplazamiento = 11;
+  /** Nombre del mes que está `n` meses después del primero que se ve. */
+  const mesVecino = (n: number) => MESES[(meses[0].mes + n + 12) % 12];
 
   // Una noche sin servicio (los lunes) no puede ser la de LLEGADA, pero sí una del medio: quien
   // llegó el domingo puede quedarse el lunes. Una noche reservada no se puede tomar nunca.
@@ -174,16 +200,7 @@ export function Calendario({ hoy, ultimoDia, ocupadas, entrada, salida, cfg, foc
           )}
         </div>
       )}
-      <div className="flex items-center justify-between mb-3">
-        <button
-          type="button"
-          onClick={() => setDesplazamiento((d) => Math.max(0, d - 1))}
-          disabled={desplazamiento === 0}
-          className="rounded-full px-3 py-1 text-lg disabled:opacity-30 hover:bg-linea"
-          aria-label="Mes anterior"
-        >
-          ‹
-        </button>
+      <div className="mb-3 flex justify-center">
         {/* En Clarity la gente bajaba por la página sin tocar el calendario: el aviso se ve como un
             botón naranja que salta (igual que «El más elegido») hasta que las dos fechas están puestas. */}
         {entrada && salida ? (
@@ -198,15 +215,15 @@ export function Calendario({ hoy, ultimoDia, ocupadas, entrada, salida, cfg, foc
             👇 {!entrada ? "Toca el día de llegada" : "Ahora toca el día de salida"}
           </p>
         )}
-        <button
-          type="button"
-          onClick={() => setDesplazamiento((d) => Math.min(maxDesplazamiento, d + 1))}
-          disabled={desplazamiento >= maxDesplazamiento}
-          className="rounded-full px-3 py-1 text-lg disabled:opacity-30 hover:bg-linea"
-          aria-label="Mes siguiente"
-        >
-          ›
-        </button>
+      </div>
+      {/* Las flechas eran un «‹ ›» suelto que no se veía. En el celular van a los lados del mes; en
+          pantallas grandes, donde hay dos meses, llevan el nombre del mes al que van. */}
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <BotonMes haciaAtras mes={mesVecino(-1)} disabled={desplazamiento === 0} onClick={() => setDesplazamiento((d) => Math.max(0, d - 1))} />
+        <p className="font-titulo text-xl font-extrabold md:hidden" aria-live="polite">
+          {MESES[meses[0].mes]} {meses[0].anio}
+        </p>
+        <BotonMes mes={mesVecino(2)} disabled={desplazamiento >= maxDesplazamiento} onClick={() => setDesplazamiento((d) => Math.min(maxDesplazamiento, d + 1))} />
       </div>
 
       {/* El calendario funciona por noches: el día de salida no se duerme. Se dice con palabras para
@@ -240,7 +257,7 @@ export function Calendario({ hoy, ultimoDia, ocupadas, entrada, salida, cfg, foc
       <div className="grid gap-6 md:grid-cols-2">
         {meses.map(({ anio, mes }, i) => (
           <div key={`${anio}-${mes}`} className={i === 1 ? "hidden md:block" : ""}>
-            <h3 className="text-center font-titulo font-extrabold text-lg mb-2">
+            <h3 className="hidden md:block text-center font-titulo font-extrabold text-lg mb-2">
               {MESES[mes]} {anio}
             </h3>
             <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-black text-black/30 mb-1">
