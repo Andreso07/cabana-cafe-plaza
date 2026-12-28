@@ -147,7 +147,7 @@ body {
 }
 .icono-vivo .papelito:nth-child(3n) { background: var(--teja); }
 .icono-vivo .papelito:nth-child(3n + 1) { background: #4f9de0; border-radius: 50%; }
-.boton-whatsapp.palpito, .red-viva { position: relative; }
+.red-viva { position: relative; }
 
 @media (prefers-reduced-motion: no-preference) {
   /* Cada ícono hace lo suyo: con el mouse encima de la tarjeta (computador) o una vez al aparecer
@@ -179,13 +179,6 @@ body {
   /* «Tu reserva» sin fechas: cada 5 s se agita hacia los lados, como diciendo «aquí estoy». */
   .tarjeta-agitada { animation: agitar 5s 2s ease-in-out infinite; }
   .tarjeta-lista { animation: pop 0.4s cubic-bezier(0.3, 1.8, 0.5, 1); }
-
-  /* WhatsApp: una onda verde que sale del botón y se desvanece, como un latido. */
-  .boton-whatsapp.palpito::after {
-    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    box-shadow: 0 0 0 0 rgb(37 211 102 / 0.7);
-    animation: onda 2.2s ease-out infinite;
-  }
 
   /* Redes sociales: un latido corto cada 3 s. */
   .red-viva { animation: latido 3s ease-in-out infinite; }
@@ -222,7 +215,6 @@ body {
   8% { transform: translateX(4px) rotate(0.5deg); }
   10% { transform: translateX(-2px); }
 }
-@keyframes onda { 0% { box-shadow: 0 0 0 0 rgb(37 211 102 / 0.7); } 70%, 100% { box-shadow: 0 0 0 14px rgb(37 211 102 / 0); } }
 @keyframes latido { 0%, 30%, 100% { transform: scale(1); } 8% { transform: scale(1.2); } 16% { transform: scale(1); } 22% { transform: scale(1.15); } }
 @keyframes destello { 0% { left: -60%; } 30%, 100% { left: 130%; } }
 @keyframes pin { 0%, 20%, 100% { transform: translateY(0); } 8% { transform: translateY(-10px); } 14% { transform: translateY(0); } 17% { transform: translateY(-4px); } }

@@ -18,7 +18,6 @@ import { direccionesImagenes } from "@/lib/imagenesSitio";
 import { estiloPaleta } from "@/lib/paletas";
 import { esDemo } from "@/lib/demo";
 import { FranjaDemo } from "@/components/FranjaDemo";
-import { BotonWhatsappEncabezado } from "@/components/BotonWhatsappEncabezado";
 import "./globals.css";
 
 const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"], weight: ["400", "600", "700", "800"] });
@@ -75,7 +74,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {temporada && <Temporada tema={temporada} parte="franja" mensaje={temporada === "navidad" ? cfg.mensajeNavidad : cfg.mensajeHalloween} />}
         <header className="sticky top-0 z-40 backdrop-blur-xl bg-crema/90 border-b border-cafe/10">
           {temporada && <Temporada tema={temporada} parte="luces" />}
-          <div className="mx-auto max-w-[1120px] px-4 md:px-6 py-3 flex items-center justify-between gap-3">
+          <div className="mx-auto max-w-[1120px] px-4 md:px-6 py-3 flex items-center">
             <Link href="/" className="flex items-center gap-2.5 min-w-0">
               <Image
                 src={img.logo}
@@ -93,7 +92,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                 </span>
               </span>
             </Link>
-            <BotonWhatsappEncabezado enlace={whatsapp} />
           </div>
         </header>
 
@@ -116,6 +114,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               </span>
             </p>
             <nav className="flex flex-wrap items-center gap-4 font-semibold">
+              {/* Única entrada general a WhatsApp de la portada: el botón del encabezado se quitó porque en el
+                  celular tapaba el nombre de la cabaña. */}
+              <a href={whatsapp} target="_blank" rel="noopener" className="hover:underline">💬 Escríbenos por WhatsApp</a>
               {cfg.queHacer.length > 0 && <Link href="/que-hacer-cerca" className="hover:underline">Qué hacer cerca</Link>}
               <Link href="/resena" className="hover:underline">Deja tu reseña</Link>
               <Link href="/condiciones" className="hover:underline">Condiciones de reserva</Link>
