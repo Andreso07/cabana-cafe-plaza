@@ -430,8 +430,15 @@ export default async function Inicio() {
               ))}
             </ul>
             {cfg.queHacer.length > 0 && (
-              <Link href="/que-hacer-cerca" className="mt-4 inline-flex items-center gap-2 rounded-full border-2 border-cafe/20 bg-crema px-4 py-2 text-sm font-extrabold text-cafe hover:border-cafe/50">
-                🧭 Qué hacer cerca: {cfg.queHacer.length} {cfg.queHacer.length === 1 ? "plan" : "planes"} para tu escapada
+              <Link href="/que-hacer-cerca" className="boton-goma mt-5 mb-1.5 flex items-center gap-3 rounded-[20px] bg-teja px-5 py-3.5 text-white">
+                <span className="text-3xl" aria-hidden>🧭</span>
+                <span className="flex-1">
+                  <span className="block font-titulo text-lg font-extrabold leading-tight">Qué hacer cerca</span>
+                  <span className="block text-sm font-bold">
+                    {cfg.queHacer.length} {cfg.queHacer.length === 1 ? "plan" : "planes"} para tu escapada
+                  </span>
+                </span>
+                <span className="text-2xl font-black" aria-hidden>→</span>
               </Link>
             )}
           </div>
