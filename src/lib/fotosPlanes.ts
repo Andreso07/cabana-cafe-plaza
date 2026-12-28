@@ -22,6 +22,7 @@ const INCLUIDAS: Record<string, { alt: string; archivo?: string; credito?: Credi
     archivo: "bolivar-plazoleta",
     alt: "Letrero de Simón Bolívar en la Plazoleta de las 5 Naciones",
   },
+  "iglesia-de-consaca": { alt: "Iglesia de Consacá, azul y blanca, detrás de las letras «Yo amo Consacá»" },
   "faldas-del-galeras": { archivo: "galeras-crater", alt: "Cráter y faldas del volcán Galeras, con humo en la cima" },
   "trapiches-de-panela": {
     alt: "Bloques de panela recién hecha en Nariño",
