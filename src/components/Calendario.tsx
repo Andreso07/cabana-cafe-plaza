@@ -83,6 +83,22 @@ function avisoFines(mes: string, { total, libres }: { total: number; libres: num
   return `📅 ${mes}: quedan ${libres} fines de semana libres`;
 }
 
+/** Cuántos meses hay de `hoy` a `f`, dentro de lo que muestra el calendario (0 a 11). */
+function mesesDesde(hoy: Fecha, f: Fecha): number {
+  const a = aDate(hoy);
+  const b = aDate(f);
+  const meses = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth();
+  return Math.max(0, Math.min(11, meses));
+}
+
+/** Mes del primer día en que se puede llegar; el actual si no queda ninguno. */
+function primerMesLibre(hoy: Fecha, ultimoDia: Fecha, ocupadas: Set<Fecha>, cfg: ConfigPrecios): number {
+  for (let f = hoy; f <= ultimoDia; f = sumarDias(f, 1)) {
+    if (!ocupadas.has(f) && !nocheCerrada(f, cfg)) return mesesDesde(hoy, f);
+  }
+  return 0;
+}
+
 /** Flecha para cambiar de mes: círculo naranja en el celular, con el nombre del mes en pantallas grandes. */
 function BotonMes({ haciaAtras = false, mes, disabled, onClick }: {
   haciaAtras?: boolean; mes: string; disabled: boolean; onClick: () => void;
@@ -108,7 +124,9 @@ function BotonMes({ haciaAtras = false, mes, disabled, onClick }: {
 }
 
 export function Calendario({ hoy, ultimoDia, ocupadas, entrada, salida, cfg, foco, onCambio }: Props) {
-  const [desplazamiento, setDesplazamiento] = useState(0);
+  // Abre en el primer mes con un día de llegada libre: con el mes actual todo cerrado, en el celular
+  // parecía que no había cupo. Solo al cargar; después manda quien toca las flechas.
+  const [desplazamiento, setDesplazamiento] = useState(() => primerMesLibre(hoy, ultimoDia, ocupadas, cfg));
   const [aviso, setAviso] = useState<string | null>(null);
 
   // Cuando un plan elige fechas (`foco` cambia), el calendario abre en el mes de la llegada.
@@ -116,10 +134,7 @@ export function Calendario({ hoy, ultimoDia, ocupadas, entrada, salida, cfg, foc
   const [focoVisto, setFocoVisto] = useState(foco?.vez ?? 0);
   if (foco && foco.vez !== focoVisto) {
     setFocoVisto(foco.vez);
-    const a = aDate(hoy);
-    const b = aDate(foco.fecha);
-    const meses = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth();
-    setDesplazamiento(Math.max(0, Math.min(11, meses)));
+    setDesplazamiento(mesesDesde(hoy, foco.fecha));
   }
 
   const meses = useMemo(() => {
