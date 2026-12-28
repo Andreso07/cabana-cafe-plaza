@@ -7,7 +7,7 @@ import { esImagen } from "@/lib/reducirImagen";
 type Pieza = { clave: string; blob: Blob };
 
 /** Redibuja la imagen en un lienzo: la reduce, quita los datos ocultos (EXIF) y, si se pide, la recorta. */
-async function dibujar(
+export async function dibujar(
   archivo: File,
   opciones: { lado?: number; recorte?: { ancho: number; alto: number }; tipo: "image/png" | "image/jpeg"; calidad?: number },
 ): Promise<Blob> {

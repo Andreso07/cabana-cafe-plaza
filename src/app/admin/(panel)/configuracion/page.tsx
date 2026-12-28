@@ -15,6 +15,8 @@ import { FRASES_BASE, PALABRAS_BASE } from "@/lib/palabras";
 import { direccionesImagenes, POR_DEFECTO } from "@/lib/imagenesSitio";
 import { PALETAS } from "@/lib/paletas";
 import { SubirImagenMarca } from "@/components/SubirImagenMarca";
+import { SubirFotoPlan } from "@/components/SubirFotoPlan";
+import { claveDePlan, fotosDePlanes } from "@/lib/fotosPlanes";
 import { diaMes, temporadaDeHoy } from "@/lib/temporada";
 
 /** «12-01» → «1/12», para escribirlo en el formulario. */
@@ -94,6 +96,7 @@ export default async function Configuracion({ searchParams }: PageProps<"/admin/
   const error = typeof sp.error === "string" ? sp.error : null;
   const sync = typeof sp.sync === "string" && /^\d+-\d+-\d+$/.test(sp.sync) ? sp.sync.split("-") : null;
   const [cfg, externo, codigos, img] = await Promise.all([leerConfig(), eventosExternos(), listarCodigos(), direccionesImagenes()]);
+  const fotosPlanes = await fotosDePlanes(cfg.queHacer.map((p) => p.titulo));
   const hoy = hoyEnColombia();
   const temporadaHoy = temporadaDeHoy(cfg, hoy);
   const h = await headers();
@@ -741,6 +744,22 @@ export default async function Configuracion({ searchParams }: PageProps<"/admin/
           </label>
           <div className="md:col-span-2"><button className={guardarBtn}>Guardar servicios y reglas</button></div>
         </form>
+        {cfg.queHacer.length > 0 && (
+          <div id="fotos-planes" className="mt-8 scroll-mt-24">
+            <h3 className="font-titulo text-lg font-extrabold">📸 Fotos de «Qué hacer cerca»</h3>
+            <p className="mb-3 text-sm font-semibold text-suave">
+              Se guardan al subirlas; mejor horizontales. Usa fotos tuyas o con permiso, no bajadas de Google. La foto va
+              unida al título: si cambias el título de un plan, vuelve a subir su foto.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {cfg.queHacer.map((p, i) => {
+                const clave = claveDePlan(p.titulo);
+                const foto = fotosPlanes[i];
+                return clave && <SubirFotoPlan key={clave} clave={clave} titulo={p.titulo} actual={foto?.src ?? null} propia={foto?.propia ?? false} />;
+              })}
+            </div>
+          </div>
+        )}
       </Tarjeta>
 
       <Tarjeta

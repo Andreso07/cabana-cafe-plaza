@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { leerConfig } from "@/lib/config";
+import { fotosDePlanes } from "@/lib/fotosPlanes";
 import { enlacesDelMapa } from "@/lib/mapa";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +24,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function QueHacerCerca() {
   const cfg = await leerConfig();
   if (cfg.queHacer.length === 0) notFound();
+  const fotos = await fotosDePlanes(cfg.queHacer.map((p) => p.titulo));
+  const creditos = cfg.queHacer.flatMap((p, i) => (fotos[i]?.credito ? [{ titulo: p.titulo, ...fotos[i].credito }] : []));
   const mapa = enlacesDelMapa(cfg.mapsUrl, `${cfg.nombre}, ${cfg.municipio}, ${cfg.departamento}`);
   return (
     <main className="mx-auto max-w-3xl px-4 py-12">
@@ -35,14 +39,33 @@ export default async function QueHacerCerca() {
       </p>
 
       <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-        {cfg.queHacer.map((p) => (
-          <li key={p.titulo} className="rounded-[22px] border-[3px] border-black/5 bg-white p-5">
-            <h2 className="flex items-center gap-2 font-titulo text-xl font-extrabold">
-              <span aria-hidden className="text-2xl">{p.icono}</span> {p.titulo}
-            </h2>
-            <p className="mt-2 text-sm font-semibold text-tinta/80">{p.texto}</p>
-          </li>
-        ))}
+        {cfg.queHacer.map((p, i) => {
+          const foto = fotos[i];
+          return (
+            <li key={p.titulo} className="overflow-hidden rounded-[22px] border-[3px] border-black/5 bg-white">
+              {foto && (
+                <Image
+                  src={foto.src}
+                  alt={foto.alt}
+                  width={960}
+                  height={640}
+                  sizes="(min-width: 640px) 360px, 100vw"
+                  quality={60}
+                  // Las subidas ya llegan reducidas desde el panel.
+                  unoptimized={foto.propia}
+                  loading={i < 2 ? "eager" : "lazy"}
+                  className="aspect-[3/2] w-full object-cover"
+                />
+              )}
+              <div className="p-5">
+                <h2 className="flex items-center gap-2 font-titulo text-xl font-extrabold">
+                  <span aria-hidden className="text-2xl">{p.icono}</span> {p.titulo}
+                </h2>
+                <p className="mt-2 text-sm font-semibold text-tinta/80">{p.texto}</p>
+              </div>
+            </li>
+          );
+        })}
       </ul>
 
       <div className="mt-10 rounded-[24px] bg-cafe-oscuro p-6 text-center text-white">
@@ -57,6 +80,25 @@ export default async function QueHacerCerca() {
           </a>
         </div>
       </div>
+
+      {creditos.length > 0 && (
+        <details className="mt-6 text-xs font-semibold text-suave">
+          <summary className="cursor-pointer font-bold">Créditos de las fotos</summary>
+          <ul className="mt-2 grid gap-1">
+            {creditos.map((c) => (
+              <li key={c.titulo}>
+                {c.titulo}: <a href={c.origen} target="_blank" rel="noopener" className="underline">{c.autor}, Wikimedia Commons</a>,{" "}
+                {c.enlaceLicencia ? (
+                  <a href={c.enlaceLicencia} target="_blank" rel="license noopener" className="underline">{c.licencia}</a>
+                ) : (
+                  c.licencia
+                )}{" "}
+                (recortada).
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </main>
   );
 }

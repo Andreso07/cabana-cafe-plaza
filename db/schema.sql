@@ -159,11 +159,16 @@ alter table panel_sesiones enable row level security;
 -- imagen de vista previa al compartir el enlace. Una fila por imagen; si no hay, la web usa las de
 -- public/. Así otra cabaña cambia su imagen sin tocar código.
 create table if not exists imagenes_sitio (
-  clave          text primary key check (clave in ('logo', 'banner', 'banner-m', 'og')),
+  clave          text primary key,
   tipo           text not null check (tipo in ('image/jpeg', 'image/png')),
   imagen         bytea not null,
   ancho          integer not null,
   alto           integer not null,
   actualizado_en timestamptz not null default now()
 );
+-- «plan-…» son las fotos de «Qué hacer cerca», una por plan. Se quita y se pone la regla para que
+-- también quede al día en las bases creadas antes de que existieran.
+alter table imagenes_sitio drop constraint if exists imagenes_sitio_clave_check;
+alter table imagenes_sitio add constraint imagenes_sitio_clave_check
+  check (clave in ('logo', 'banner', 'banner-m', 'og') or clave ~ '^plan-[a-z0-9-]{1,70}$');
 alter table imagenes_sitio enable row level security;
