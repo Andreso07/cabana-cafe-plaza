@@ -14,21 +14,15 @@ const ccBySa = (autor: string, archivo: string): CreditoFoto => ({
   origen: commons(archivo),
 });
 
-/** Fotos incluidas, por título. Las de Wikimedia Commons obligan a nombrar al autor y la licencia. */
-const INCLUIDAS: Record<string, { alt: string; credito?: CreditoFoto }> = {
+/** Fotos incluidas, por título. Al cambiar una, dale otro nombre con `archivo`: la vieja queda en caché. Las de Wikimedia Commons obligan a nombrar al autor y la licencia. */
+const INCLUIDAS: Record<string, { alt: string; archivo?: string; credito?: CreditoFoto }> = {
   "cafetales-de-narino": { alt: "La cabaña entre matas de café, con las montañas de Nariño al fondo" },
-  "sandona-y-su-basilica": {
-    alt: "Basílica de Sandoná vista desde el parque",
-    credito: ccBySa("Sebastian Bolivar", "Sandon%C3%A11604382_1075121959186232_9017940041032646578_n.jpg"),
-  },
+  "sandona-y-su-basilica": { archivo: "basilica-sandona", alt: "Basílica de Sandoná vista de frente y de lado" },
   "bombona-historia-en-consaca": {
-    alt: "Vista del pueblo de Consacá, Nariño",
-    credito: { autor: "Byron Portilla", licencia: "dominio público", enlaceLicencia: "", origen: commons("Consaca.jpg") },
+    archivo: "bolivar-plazoleta",
+    alt: "Letrero de Simón Bolívar en la Plazoleta de las 5 Naciones",
   },
-  "faldas-del-galeras": {
-    alt: "Volcán Galeras visto desde Pasto",
-    credito: ccBySa("Felipeortegag", "Volc%C3%A1n_Galeras_y_Pasto.jpg"),
-  },
+  "faldas-del-galeras": { archivo: "galeras-crater", alt: "Cráter y faldas del volcán Galeras, con humo en la cima" },
   "trapiches-de-panela": {
     alt: "Bloques de panela recién hecha en Nariño",
     credito: ccBySa("Geovanyme", "Panela_monopamba.jpg"),
@@ -73,6 +67,6 @@ export async function fotosDePlanes(titulos: string[]): Promise<(FotoPlan | null
     if (v) return { src: `/api/sitio/${clave}?v=${v}`, alt: titulo, propia: true };
     const nombre = clave.slice("plan-".length);
     const incluida = Object.hasOwn(INCLUIDAS, nombre) ? INCLUIDAS[nombre] : null;
-    return incluida ? { src: `/planes/${nombre}.jpg`, propia: false, ...incluida } : null;
+    return incluida ? { src: `/planes/${incluida.archivo ?? nombre}.jpg`, alt: incluida.alt, propia: false, credito: incluida.credito } : null;
   });
 }
